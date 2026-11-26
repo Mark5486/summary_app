@@ -13,7 +13,6 @@ import '../../features/summarize/presentation/cubit/summarize_cubit.dart';
 import '../localization/cubit/locale_cubit.dart';
 import '../services/file_text_service.dart';
 import '../services/local_storage_service.dart';
-import '../services/navigation_service.dart';
 import '../services/ocr/text_recognition_factory.dart';
 import '../services/ocr/text_recognition_service.dart';
 import '../theme/cubit/theme_cubit.dart';
@@ -25,7 +24,6 @@ Future<void> setupServiceLocator() async {
   getIt.registerLazySingleton<LocalStorageService>(
     () => LocalStorageServiceImpl(preferences),
   );
-  getIt.registerLazySingleton<NavigationService>(() => NavigationServiceImpl());
 
   getIt.registerLazySingleton<FileTextService>(() => FileTextServiceImpl());
   getIt.registerLazySingleton<TextRecognitionService>(

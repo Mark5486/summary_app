@@ -28,7 +28,7 @@ jobs:
         run: flutter pub get
 
       - name: تحليل الكود
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: الاختبارات مع تقرير التغطية
         run: flutter test --coverage

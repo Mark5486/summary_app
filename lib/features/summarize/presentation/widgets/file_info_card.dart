@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_sizes.dart';
-import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../cubit/summarize_state.dart';
 
 class FileInfoCard extends StatelessWidget {
@@ -21,7 +21,7 @@ class FileInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final s = AppLocalizations.of(context);
 
     if (info.scanned) {
       return _card(
@@ -29,6 +29,7 @@ class FileInfoCard extends StatelessWidget {
         color: Theme.of(context).colorScheme.tertiaryContainer,
         icon: Icons.image_search_outlined,
         title: s.scannedPdf,
+        textColor: Theme.of(context).colorScheme.onTertiaryContainer,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -40,7 +41,10 @@ class FileInfoCard extends StatelessWidget {
               ),
             if (ocrProgress != null) ...[
               const SizedBox(height: AppSizes.paddingSmall),
-              LinearProgressIndicator(value: ocrProgress!.clamp(0.0, 1.0)),
+              LinearProgressIndicator(
+                value: ocrProgress!.clamp(0.0, 1.0),
+                semanticsLabel: s.ocrProgressLabel,
+              ),
             ],
           ],
         ),
@@ -48,7 +52,9 @@ class FileInfoCard extends StatelessWidget {
     }
 
     final String title;
-    if (info.fromOcr) {
+    if (info.fileCount > 1) {
+      title = s.filesLoaded(info.fileCount, info.wordCount);
+    } else if (info.fromOcr) {
       title = s.ocrExtracted(info.wordCount);
     } else if (info.isPdf) {
       title = s.pdfExtracted(info.wordCount, info.pageCount ?? 1);
@@ -57,13 +63,16 @@ class FileInfoCard extends StatelessWidget {
     }
 
     final notes = <String>[
+      if (info.skippedCount > 0) s.someFilesSkipped(info.skippedCount),
       if (info.pageLimitReached) s.pdfPagesLimited,
       if (info.charLimitReached) s.pdfCharLimited,
       if (previewing) s.previewNote,
     ];
 
     final IconData icon;
-    if (info.isPdf) {
+    if (info.fileCount > 1) {
+      icon = Icons.library_books_outlined;
+    } else if (info.isPdf) {
       icon = Icons.picture_as_pdf_outlined;
     } else if (info.fromOcr) {
       icon = Icons.photo_camera_outlined;
@@ -87,6 +96,7 @@ class FileInfoCard extends StatelessWidget {
     required Color color,
     required IconData icon,
     required String title,
+    Color? textColor,
     Widget? child,
   }) {
     return Card(
@@ -102,7 +112,12 @@ class FileInfoCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTextStyles.body(context)),
+                  Text(
+                    title,
+                    style: AppTextStyles.body(
+                      context,
+                    ).copyWith(color: textColor),
+                  ),
                   if (child != null) ...[
                     const SizedBox(height: AppSizes.paddingSmall),
                     child,

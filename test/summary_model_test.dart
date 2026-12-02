@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/features/history/data/models/summary_model.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 SummaryModel _sample() => const SummaryModel(
   id: 'abc-123',

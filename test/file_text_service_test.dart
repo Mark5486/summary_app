@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FileTextServiceImpl.decodeBytes', () {
-    final arabicText =
+    const arabicText =
         'مرحبا بكم في تطبيق ببساطة للتلخيص البسيط وهو تطبيق يلخص '
         'النصوص الطويلة بشكل مبسط جدا للطلاب وبيحافظ على الترتيب';
 

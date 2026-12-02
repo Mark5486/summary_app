@@ -10,10 +10,11 @@ abstract final class LightTheme {
 
   static final ThemeData theme = ThemeData(
     useMaterial3: true,
+    fontFamily: 'Cairo',
+    fontFamilyFallback: const ['NotoSansArabic'],
     brightness: Brightness.light,
     colorScheme: ColorScheme.fromSeed(
       seedColor: primary,
-      brightness: Brightness.light,
     ).copyWith(surface: surface),
     scaffoldBackgroundColor: background,
     appBarTheme: const AppBarTheme(
@@ -70,6 +71,8 @@ abstract final class DarkTheme {
 
   static final ThemeData theme = ThemeData(
     useMaterial3: true,
+    fontFamily: 'Cairo',
+    fontFamilyFallback: const ['NotoSansArabic'],
     brightness: Brightness.dark,
     colorScheme: ColorScheme.fromSeed(
       seedColor: primary,
@@ -122,16 +125,66 @@ abstract final class DarkTheme {
   );
 }
 
-abstract final class AppTextStyles {
-  static TextStyle headline(BuildContext context) => TextStyle(
-    fontFamily: 'Cairo',
-    fontSize: 22,
-    fontWeight: FontWeight.w700,
-    color: Theme.of(context).colorScheme.onSurface,
-  );
+abstract final class ContrastTheme {
+  static ThemeData apply(ThemeData base, {required bool enabled}) {
+    if (!enabled) return base;
+    final dark = base.brightness == Brightness.dark;
+    final foreground = dark ? Colors.white : Colors.black;
+    final background = dark ? Colors.black : Colors.white;
+    final scheme = base.colorScheme.copyWith(
+      surface: background,
+      onSurface: foreground,
+      onSurfaceVariant: foreground,
+      outline: foreground,
+      outlineVariant: foreground,
+      primary: dark ? const Color(0xFF9FF0D8) : const Color(0xFF004D3E),
+      onPrimary: background,
+      primaryContainer: background,
+      onPrimaryContainer: foreground,
+      tertiaryContainer: const Color(0xFFFFD600),
+      onTertiaryContainer: Colors.black,
+    );
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
+      borderSide: BorderSide(color: foreground, width: 1.6),
+    );
+    return base.copyWith(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: background,
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: background,
+        foregroundColor: foreground,
+      ),
+      cardTheme: base.cardTheme.copyWith(
+        color: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
+          side: BorderSide(color: foreground, width: 1.4),
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: background,
+        border: border,
+        enabledBorder: border,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: foreground,
+          foregroundColor: background,
+          padding: const EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: AppSizes.paddingLarge,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
+abstract final class AppTextStyles {
   static TextStyle title(BuildContext context) => TextStyle(
     fontFamily: 'Cairo',
+    fontFamilyFallback: const ['NotoSansArabic'],
     fontSize: 17,
     fontWeight: FontWeight.w700,
     color: Theme.of(context).colorScheme.onSurface,
@@ -139,6 +192,7 @@ abstract final class AppTextStyles {
 
   static TextStyle body(BuildContext context) => TextStyle(
     fontFamily: 'Cairo',
+    fontFamilyFallback: const ['NotoSansArabic'],
     fontSize: 15,
     height: 1.75,
     color: Theme.of(context).colorScheme.onSurface,
@@ -146,6 +200,7 @@ abstract final class AppTextStyles {
 
   static TextStyle hint(BuildContext context) => TextStyle(
     fontFamily: 'Cairo',
+    fontFamilyFallback: const ['NotoSansArabic'],
     fontSize: 13,
     color: Theme.of(context).colorScheme.onSurfaceVariant,
   );

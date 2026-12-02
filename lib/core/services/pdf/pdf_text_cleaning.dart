@@ -1,3 +1,5 @@
+import 'package:characters/characters.dart';
+
 import 'arabic_presentation_forms.dart';
 
 class PdfTextCleaner {
@@ -112,9 +114,14 @@ class ArabicOrderFixer {
 
   static bool _hasArabic(String s) => _arabicLetter.hasMatch(s);
 
+  static final RegExp _arabicMarks = RegExp(
+    '[\u064B-\u065F\u0670\u06D6-\u06ED]',
+  );
+
   static int score(String line) {
     var score = 0;
-    for (final token in line.split(_tokenSeparator)) {
+    for (final token
+        in line.replaceAll(_arabicMarks, '').split(_tokenSeparator)) {
       if (token.isEmpty) continue;
       if (_commonWords.contains(token)) {
         score += 3;
@@ -125,10 +132,8 @@ class ArabicOrderFixer {
     return score;
   }
 
-  static String _reverseRunes(String s) {
-    final runes = s.runes.toList();
-    return String.fromCharCodes(runes.reversed);
-  }
+  static String _reverseClusters(String s) =>
+      s.characters.toList().reversed.join();
 
   static String fix(String text) {
     if (!_hasArabic(text)) return text;
@@ -141,7 +146,7 @@ class ArabicOrderFixer {
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
       if (!_hasArabic(line)) continue;
-      final reversed = _reverseRunes(line);
+      final reversed = _reverseClusters(line);
       final asIsScore = score(line);
       final reversedScore = score(reversed);
       if (reversedScore > asIsScore) {
@@ -157,13 +162,13 @@ class ArabicOrderFixer {
     if (reversedVotes > 0) {
       for (var i = 0; i < lines.length; i++) {
         if (flip[i]) {
-          lines[i] = _reverseRunes(lines[i]);
+          lines[i] = _reverseClusters(lines[i]);
           continue;
         }
         if (!majorityReversed) continue;
         final line = lines[i];
         if (!_hasArabic(line)) continue;
-        final reversed = _reverseRunes(line);
+        final reversed = _reverseClusters(line);
         if (score(line) == 0 && score(reversed) == 0) {
           lines[i] = reversed;
         }

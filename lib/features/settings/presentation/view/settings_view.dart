@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/localization/app_strings.dart';
+import '../../../../core/accessibility/accessibility_cubit.dart';
+import '../../../../core/accessibility/accessibility_state.dart';
+import '../../../../core/localization/cubit/locale_cubit.dart';
+import '../../../../core/localization/cubit/locale_state.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/cubit/theme_cubit.dart';
 import '../../../../core/theme/cubit/theme_state.dart';
-import '../../../../core/localization/cubit/locale_cubit.dart';
-import '../../../../core/localization/cubit/locale_state.dart';
 import '../../../../core/widgets/responsive.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final s = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(s.settingsTitle)),
@@ -38,6 +40,38 @@ class SettingsView extends StatelessWidget {
                         ),
                         value: themeState.mode == ThemeMode.dark,
                         onChanged: (_) => context.read<ThemeCubit>().toggle(),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 12),
+
+                BlocBuilder<AccessibilityCubit, AccessibilityState>(
+                  builder: (context, access) {
+                    final cubit = context.read<AccessibilityCubit>();
+                    return Card(
+                      child: Column(
+                        children: [
+                          SwitchListTile(
+                            secondary: const Icon(Icons.format_size),
+                            title: Text(
+                              s.largeText,
+                              style: AppTextStyles.body(context),
+                            ),
+                            value: access.largeText,
+                            onChanged: cubit.setLargeText,
+                          ),
+                          SwitchListTile(
+                            secondary: const Icon(Icons.contrast),
+                            title: Text(
+                              s.highContrast,
+                              style: AppTextStyles.body(context),
+                            ),
+                            value: access.highContrast,
+                            onChanged: cubit.setHighContrast,
+                          ),
+                        ],
                       ),
                     );
                   },

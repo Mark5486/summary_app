@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_sizes.dart';
-import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../domain/entities/summary.dart';
 import '../cubit/summarize_cubit.dart';
 import 'summary_result_card.dart';
@@ -11,16 +11,18 @@ import 'summary_result_card.dart';
 class SummaryResultSection extends StatelessWidget {
   final Summary summary;
   final bool restoredFromHistory;
+  final bool saveFailed;
 
   const SummaryResultSection({
     super.key,
     required this.summary,
     this.restoredFromHistory = false,
+    this.saveFailed = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final s = AppLocalizations.of(context);
     final primary = Theme.of(context).colorScheme.primary;
 
     return Column(
@@ -57,20 +59,27 @@ class SummaryResultSection extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.10),
+                  color:
+                      (saveFailed
+                              ? Theme.of(context).colorScheme.error
+                              : primary)
+                          .withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
                 ),
                 child: Text(
-                  s.savedToHistory,
-                  style: AppTextStyles.hint(
-                    context,
-                  ).copyWith(color: primary, fontWeight: FontWeight.w600),
+                  saveFailed ? s.saveFailed : s.savedToHistory,
+                  style: AppTextStyles.hint(context).copyWith(
+                    color: saveFailed
+                        ? Theme.of(context).colorScheme.error
+                        : primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],
         ),
         const SizedBox(height: AppSizes.paddingSmall),
-        SummaryResultCard(summary: summary),
+        SummaryResultCard(key: ValueKey(summary.id), summary: summary),
       ],
     );
   }

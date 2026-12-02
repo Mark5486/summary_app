@@ -1,1 +1,1 @@
-bool get isWindows => false;
+bool get isDesktop => false;

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/service_locator.dart';
 import '../../../../core/widgets/responsive.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../../history/presentation/cubit/history_cubit.dart';
 import '../../../history/presentation/view/history_view.dart';
 import '../../../settings/presentation/view/settings_view.dart';
@@ -26,7 +26,7 @@ class _HomePageState extends State<HomePage> {
     if (i == 1) context.read<HistoryCubit>().load();
   }
 
-  List<NavigationRailDestination> _railDestinations(AppStrings s) => [
+  List<NavigationRailDestination> _railDestinations(AppLocalizations s) => [
     NavigationRailDestination(
       icon: const Icon(Icons.auto_stories_outlined),
       selectedIcon: const Icon(Icons.auto_stories),
@@ -46,16 +46,13 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final s = AppLocalizations.of(context);
 
     return MultiBlocProvider(
       providers: [
         BlocProvider<SummarizeCubit>(
           create: (_) {
-            final cubit = getIt<SummarizeCubit>();
-
-            cubit.restoreLastSummary();
-            return cubit;
+            return getIt<SummarizeCubit>()..restoreLastSummary();
           },
         ),
         BlocProvider<HistoryCubit>(

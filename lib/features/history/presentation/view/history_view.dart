@@ -1,72 +1,97 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/responsive.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/models/summary_model.dart';
 import '../cubit/history_cubit.dart';
 import '../cubit/history_state.dart';
 import '../widgets/history_card.dart';
 
-class HistoryView extends StatelessWidget {
+class HistoryView extends StatefulWidget {
   const HistoryView({super.key});
 
+  @override
+  State<HistoryView> createState() => _HistoryViewState();
+}
+
+class _HistoryViewState extends State<HistoryView> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _confirmClearAll(BuildContext context) async {
-    final s = AppStrings.of(context);
+    final strings = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(s.clearAll),
-        content: Text(s.clearAllConfirm),
+        title: Text(strings.clearAll),
+        content: Text(strings.clearAllConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(s.cancel),
+            child: Text(strings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(s.confirm),
+            child: Text(strings.confirm),
           ),
         ],
       ),
     );
 
-    if (confirmed == true && context.mounted) {
-      context.read<HistoryCubit>().clearAll();
+    if (confirmed != true || !context.mounted) return;
+    await context.read<HistoryCubit>().clearAll();
+    if (!mounted) return;
+    _searchController.clear();
+  }
+
+  void _handleState(BuildContext context, HistoryState state) {
+    final strings = AppLocalizations.of(context);
+    if (_searchController.text != state.query) {
+      _searchController.text = state.query;
     }
+
+    final toast = state.toast;
+    if (toast == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            toast == 'deleted' ? strings.deleted : strings.storageFailed,
+          ),
+        ),
+      );
+    context.read<HistoryCubit>().consumeToast();
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final strings = AppLocalizations.of(context);
 
     return BlocConsumer<HistoryCubit, HistoryState>(
-      listener: (context, state) {
-        final toast = state.toast;
-        if (toast != null) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(s.deleted)));
-          context.read<HistoryCubit>().consumeToast();
-        }
-      },
+      listener: _handleState,
       builder: (context, state) {
         final entries = state.filtered;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(s.historyTitle),
+            title: Text(strings.historyTitle),
             actions: [
               if (state.entries.isNotEmpty)
                 IconButton(
-                  tooltip: s.clearAll,
+                  tooltip: strings.clearAll,
                   onPressed: () => _confirmClearAll(context),
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
             ],
           ),
-
           body: ResponsiveCenter(
             maxWidth: 900,
             child: Column(
@@ -74,19 +99,19 @@ class HistoryView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: TextField(
+                    controller: _searchController,
                     onChanged: context.read<HistoryCubit>().search,
                     decoration: InputDecoration(
-                      hintText: s.searchHint,
+                      hintText: strings.searchHint,
                       prefixIcon: const Icon(Icons.search),
                     ),
                   ),
                 ),
-
                 Expanded(
                   child: state.entries.isEmpty
-                      ? _EmptyState(message: s.historyEmpty)
+                      ? _EmptyState(message: strings.historyEmpty)
                       : entries.isEmpty
-                      ? _EmptyState(message: s.noSearchResults)
+                      ? _EmptyState(message: strings.noSearchResults)
                       : _EntriesList(entries: entries),
                 ),
               ],
@@ -105,6 +130,7 @@ class _EntriesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<HistoryCubit>();
     final twoColumns = !context.isCompact;
 
     if (!twoColumns) {
@@ -114,8 +140,12 @@ class _EntriesList extends StatelessWidget {
         itemBuilder: (context, index) {
           final entry = entries[index];
           return HistoryCard(
+            key: ValueKey(entry.id),
             entry: entry,
-            onDelete: () => context.read<HistoryCubit>().delete(entry.id),
+            onDelete: () => cubit.delete(entry.id),
+            onTogglePin: () => cubit.togglePin(entry.id),
+            onAddTag: (tag) => cubit.addTag(entry.id, tag),
+            onRemoveTag: (tag) => cubit.removeTag(entry.id, tag),
           );
         },
       );
@@ -136,17 +166,24 @@ class _EntriesList extends StatelessWidget {
           children: [
             Expanded(
               child: HistoryCard(
+                key: ValueKey(first.id),
                 entry: first,
-                onDelete: () => context.read<HistoryCubit>().delete(first.id),
+                onDelete: () => cubit.delete(first.id),
+                onTogglePin: () => cubit.togglePin(first.id),
+                onAddTag: (tag) => cubit.addTag(first.id, tag),
+                onRemoveTag: (tag) => cubit.removeTag(first.id, tag),
               ),
             ),
             const SizedBox(width: 12),
             if (second != null)
               Expanded(
                 child: HistoryCard(
+                  key: ValueKey(second.id),
                   entry: second,
-                  onDelete: () =>
-                      context.read<HistoryCubit>().delete(second.id),
+                  onDelete: () => cubit.delete(second.id),
+                  onTogglePin: () => cubit.togglePin(second.id),
+                  onAddTag: (tag) => cubit.addTag(second.id, tag),
+                  onRemoveTag: (tag) => cubit.removeTag(second.id, tag),
                 ),
               )
             else

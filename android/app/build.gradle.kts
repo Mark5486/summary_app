@@ -1,42 +1,39 @@
+import com.android.build.api.dsl.ApplicationExtension
 import java.io.FileInputStream
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
+    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// ── توقيع الـ release (استبدل TODO القديم) ──
-// key.properties اختياري ومستبعد من Git: لو موجود، الـ release بيتوقّع
-// بمفاتيحك الحقيقية (شوف android/key.properties.example)؛ لو مش موجود
-// بنفضل على debug keys عشان `flutter run --release` يفضل شغال.
-val keystorePropertiesFile = rootProject.file("key.properties")
+// توقيع الـ release من android/key.properties — الملف والـ keystore نفسه
+// محميين في .gitignore ومش بيترفعوا على Git أبدًا.
 val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-android {
+configure<ApplicationExtension> {
     namespace = "com.besbasa.besbasa"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     defaultConfig {
         applicationId = "com.besbasa.besbasa"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // الحد الأدنى المطلوب من كل البلجنات: الكاميرا (21+)
+        // و Tesseract4Android (21+) — 24 أرضية مريحة وحديثة.
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -54,6 +51,9 @@ android {
 
     buildTypes {
         release {
+            // لو key.properties موجود → توقيع حقيقي. لو لأ (بيئة
+            // تطوير ناقصة) → debug signing عشان `flutter run --release`
+            // يفضل شغال.
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
@@ -65,7 +65,7 @@ android {
 
 kotlin {
     compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        jvmTarget.set(JvmTarget.JVM_11)
     }
 }
 

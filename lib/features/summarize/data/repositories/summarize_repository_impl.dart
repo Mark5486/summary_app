@@ -14,19 +14,42 @@ import '../../../../core/summarizer/extractive_summarizer.dart';
 import '../../domain/entities/summary.dart';
 import '../../domain/repositories/summarize_repository.dart';
 
+SummaryResult _runSummarize((String, SummaryLength) message) =>
+    ExtractiveSummarizer.summarize(message.$1, length: message.$2);
+
+typedef PdfPageRenderer =
+    Future<void> Function(
+      Uint8List bytes, {
+      required Future<void> Function(Uint8List png, int index, int total)
+      onPage,
+    });
+
+typedef OcrImagePreparer = Future<XFile> Function(Uint8List bytes, String name);
+
+typedef OcrImageDisposer = Future<void> Function(XFile file);
+
 class SummarizeRepositoryImpl implements SummarizeRepository {
   final FileTextService fileTextService;
   final TextRecognitionService recognitionService;
+  final PdfPageRenderer? renderPdfPages;
+  final OcrImagePreparer? prepareOcrImageFile;
+  final OcrImageDisposer? disposeOcrImageFile;
 
   const SummarizeRepositoryImpl({
     required this.fileTextService,
     required this.recognitionService,
+    this.renderPdfPages,
+    this.prepareOcrImageFile,
+    this.disposeOcrImageFile,
   });
 
   @override
-  Future<Either<Failure, Summary>> summarize(String text) async {
+  Future<Either<Failure, Summary>> summarize(
+    String text, {
+    SummaryLength length = SummaryLength.medium,
+  }) async {
     try {
-      final result = await compute(ExtractiveSummarizer.summarize, text);
+      final result = await compute(_runSummarize, (text, length));
 
       return Right(
         Summary(
@@ -38,8 +61,8 @@ class SummarizeRepositoryImpl implements SummarizeRepository {
       );
     } on InputTooShortException {
       return const Left(InputTooShortFailure());
-    } catch (e) {
-      return Left(UnexpectedFailure(e.toString()));
+    } catch (error) {
+      return Left(UnexpectedFailure(error.toString()));
     }
   }
 
@@ -56,22 +79,28 @@ class SummarizeRepositoryImpl implements SummarizeRepository {
       return const Left(FileTooLargeFailure());
     } on PdfOpenException {
       return const Left(PdfOpenFailure());
-    } catch (e) {
-      return Left(UnexpectedFailure(e.toString()));
+    } catch (error) {
+      return Left(UnexpectedFailure(error.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, String>> extractFromImage(XFile image) async {
+  Future<Either<Failure, String>> extractFromImage(
+    XFile image, {
+    bool mirrored = false,
+  }) async {
     try {
-      final text = await recognitionService.recognizeText(image);
+      final text = await recognitionService.recognizeText(
+        image,
+        mirrored: mirrored,
+      );
       return Right(text);
     } on NoTextFoundException {
       return const Left(NoTextFoundFailure());
-    } on RecognitionException catch (e) {
-      return Left(RecognitionFailure(e.detail));
-    } catch (e) {
-      return Left(UnexpectedFailure(e.toString()));
+    } on RecognitionException catch (error) {
+      return Left(RecognitionFailure(error.detail));
+    } catch (error) {
+      return Left(UnexpectedFailure(error.toString()));
     }
   }
 
@@ -81,42 +110,59 @@ class SummarizeRepositoryImpl implements SummarizeRepository {
     required void Function(double progress) onProgress,
   }) async {
     try {
-      final pages = await PdfTextService.renderPagesToPng(
-        pdfBytes,
-        onProgress: (done, total) =>
-            onProgress(total == 0 ? 0 : (done / total) * 0.3),
-      );
-      if (pages.isEmpty) {
-        return const Left(NoTextFoundFailure());
-      }
+      final render = renderPdfPages ?? PdfTextService.renderEachPageToPng;
+      final prepare = prepareOcrImageFile ?? prepareOcrImage;
+      final dispose = disposeOcrImageFile ?? disposeOcrImage;
 
       final buffer = StringBuffer();
-      for (var i = 0; i < pages.length; i++) {
-        final image = await prepareOcrImage(pages[i], 'page-${i + 1}.png');
-        try {
-          final text = await recognitionService.recognizeText(image);
-          buffer
-            ..write(text)
-            ..writeln();
-        } on NoTextFoundException {
-          // Skip pages that contain no recognizable text.
-        } finally {
-          await disposeOcrImage(image);
-        }
-        onProgress(0.3 + 0.7 * ((i + 1) / pages.length));
+      var recognizedPages = 0;
+      var processedPages = 0;
+      String? recognitionDetail;
+
+      await render(
+        pdfBytes,
+        onPage: (png, index, total) async {
+          final image = await prepare(png, 'page-${index + 1}.png');
+          String? text;
+          try {
+            text = await recognitionService.recognizeText(image);
+          } on NoTextFoundException {
+            text = null;
+          } on RecognitionException catch (error) {
+            text = null;
+            recognitionDetail = error.detail;
+          } finally {
+            await dispose(image);
+          }
+          if (text != null) {
+            buffer
+              ..write(text)
+              ..writeln();
+            recognizedPages++;
+          }
+          processedPages++;
+          onProgress(processedPages / total);
+        },
+      );
+
+      if (processedPages == 0) {
+        return const Left(NoTextFoundFailure());
       }
 
       final combined = PdfTextCleaner.clean(buffer.toString());
       if (combined.isEmpty) {
+        if (recognizedPages == 0 && recognitionDetail != null) {
+          return Left(RecognitionFailure(recognitionDetail));
+        }
         return const Left(NoTextFoundFailure());
       }
       return Right(combined);
     } on PdfOpenException {
       return const Left(PdfOpenFailure());
-    } on RecognitionException catch (e) {
-      return Left(RecognitionFailure(e.detail));
-    } catch (e) {
-      return Left(UnexpectedFailure(e.toString()));
+    } on RecognitionException catch (error) {
+      return Left(RecognitionFailure(error.detail));
+    } catch (error) {
+      return Left(UnexpectedFailure(error.toString()));
     }
   }
 }

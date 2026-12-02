@@ -21,68 +21,104 @@ class HistoryLocalDataSourceImpl implements HistoryLocalDataSource {
 
   static const int maxEntries = 50;
 
-  const HistoryLocalDataSourceImpl(this.storage);
+  Future<void> _tail = Future<void>.value();
+
+  HistoryLocalDataSourceImpl(this.storage);
+
+  Future<T> _serial<T>(Future<T> Function() action) {
+    final run = _tail.then((_) => action());
+    _tail = run.then((_) {}, onError: (_) {});
+    return run;
+  }
 
   @override
-  Future<List<SummaryModel>> loadAll() async {
+  Future<List<SummaryModel>> loadAll() => _serial(_loadAllUnlocked);
+
+  Future<List<SummaryModel>> _loadAllUnlocked() async {
+    final raw = storage.getString(StorageKeys.history);
+    if (raw == null || raw.isEmpty) return const [];
+
+    final List<SummaryModel> parsed;
+    final int skipped;
     try {
-      final raw = storage.getString(StorageKeys.history);
-      if (raw == null || raw.isEmpty) return const [];
-
-      final list = await compute(_parseHistory, raw);
-
-      list.sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs));
-
-      var needsRewrite = false;
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].originalText.length > SummaryModel.maxStoredChars) {
-          list[i] = list[i].trimmedForStorage();
-          needsRewrite = true;
-        }
-      }
-      if (needsRewrite) {
-        await _writeAll(list);
-      }
-
-      return list;
+      final result = await compute(_parseHistory, raw);
+      parsed = result.$1;
+      skipped = result.$2;
     } catch (_) {
+      await _quarantine(raw);
       return const [];
     }
+
+    parsed.sort(SummaryModel.compareForDisplay);
+
+    var needsRewrite = false;
+    if (skipped > 0) {
+      await storage.setString(StorageKeys.historyCorrupt, raw);
+      needsRewrite = true;
+    }
+    final normalized = <SummaryModel>[];
+    for (final model in parsed) {
+      if (model.originalText.length > SummaryModel.maxStoredChars) {
+        normalized.add(model.trimmedForStorage());
+        needsRewrite = true;
+      } else {
+        normalized.add(model);
+      }
+    }
+
+    final capped = normalized.length > maxEntries
+        ? normalized.sublist(0, maxEntries)
+        : normalized;
+    if (capped.length != normalized.length) needsRewrite = true;
+
+    if (needsRewrite) {
+      await _writeAll(capped);
+    }
+
+    return capped;
   }
 
   @override
-  Future<void> save(SummaryModel model) async {
-    try {
-      final all = await loadAll();
-
-      final updated = [
-        model,
-        ...all.where((e) => e.id != model.id),
-      ].take(maxEntries).toList();
-      await _writeAll(updated);
-    } catch (_) {}
-  }
-
-  @override
-  Future<void> delete(String id) async {
-    try {
-      final all = await loadAll();
-      final updated = all.where((e) => e.id != id).toList();
-      await _writeAll(updated);
-    } catch (_) {}
-  }
+  Future<void> save(SummaryModel model) => _serial(() async {
+    final all = await _loadAllUnlocked();
+    final updated = [model, ...all.where((entry) => entry.id != model.id)]
+      ..sort(SummaryModel.compareForDisplay);
+    var index = updated.length - 1;
+    while (updated.length > maxEntries && index >= 0) {
+      if (updated[index].id != model.id) {
+        updated.removeAt(index);
+      }
+      index--;
+    }
+    await _writeAll(updated);
+  });
 
   @override
-  Future<void> clearAll() async {
-    try {
-      await storage.remove(StorageKeys.history);
-    } catch (_) {}
+  Future<void> delete(String id) => _serial(() async {
+    final all = await _loadAllUnlocked();
+    await _writeAll(all.where((entry) => entry.id != id).toList());
+  });
+
+  @override
+  Future<void> clearAll() => _serial(() => storage.remove(StorageKeys.history));
+
+  Future<void> _quarantine(String raw) async {
+    await storage.setString(StorageKeys.historyCorrupt, raw);
+    await storage.remove(StorageKeys.history);
   }
 
-  static List<SummaryModel> _parseHistory(String raw) =>
-      (jsonDecode(raw) as List<dynamic>)
-          .map((e) => SummaryModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+  static (List<SummaryModel>, int) _parseHistory(String raw) {
+    final models = <SummaryModel>[];
+    var skipped = 0;
+    for (final entry in jsonDecode(raw) as List<dynamic>) {
+      try {
+        models.add(SummaryModel.fromJson(entry as Map<String, dynamic>));
+      } catch (_) {
+        skipped++;
+      }
+    }
+    return (models, skipped);
+  }
 
   Future<void> _writeAll(List<SummaryModel> models) async {
     final json = await compute(_encodeHistory, models);
@@ -90,5 +126,5 @@ class HistoryLocalDataSourceImpl implements HistoryLocalDataSource {
   }
 
   static String _encodeHistory(List<SummaryModel> models) =>
-      jsonEncode(models.map((m) => m.toJson()).toList());
+      jsonEncode(models.map((model) => model.toJson()).toList());
 }

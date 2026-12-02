@@ -8,10 +8,10 @@ class ResponsiveCenter extends StatelessWidget {
   final Widget child;
 
   const ResponsiveCenter({
+    required this.child,
     super.key,
     this.maxWidth = AppBreakpoints.maxContentWidth,
     this.padding = EdgeInsets.zero,
-    required this.child,
   });
 
   @override
@@ -31,8 +31,6 @@ extension ResponsiveContext on BuildContext {
   WindowSize get windowSize => AppBreakpoints.sizeFromWidth(screenWidth);
 
   bool get isCompact => windowSize == WindowSize.compact;
-
-  bool get isMedium => windowSize == WindowSize.medium;
 
   bool get isExpanded => windowSize == WindowSize.expanded;
 

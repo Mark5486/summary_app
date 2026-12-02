@@ -1,4 +1,5 @@
 import '../../../../core/summarizer/extractive_summarizer.dart';
+import '../../../../core/utils/text_safety.dart';
 
 class SummaryModel {
   final String id;
@@ -9,6 +10,8 @@ class SummaryModel {
   final List<String> keywords;
   final int originalWordCount;
   final int summaryWordCount;
+  final bool pinned;
+  final List<String> tags;
 
   const SummaryModel({
     required this.id,
@@ -19,13 +22,42 @@ class SummaryModel {
     required this.keywords,
     required this.originalWordCount,
     required this.summaryWordCount,
+    this.pinned = false,
+    this.tags = const [],
   });
+
+  static const int maxTags = 5;
+
+  static const int maxTagChars = 24;
+
+  static String? normalizeTag(String raw) {
+    final tag = raw.trim();
+    if (tag.isEmpty) return null;
+    return TextSafety.truncate(tag, maxTagChars, ellipsis: '');
+  }
+
+  SummaryModel copyWith({bool? pinned, List<String>? tags}) => SummaryModel(
+    id: id,
+    createdAtMs: createdAtMs,
+    originalText: originalText,
+    points: points,
+    explanation: explanation,
+    keywords: keywords,
+    originalWordCount: originalWordCount,
+    summaryWordCount: summaryWordCount,
+    pinned: pinned ?? this.pinned,
+    tags: tags ?? this.tags,
+  );
+
+  static int compareForDisplay(SummaryModel a, SummaryModel b) {
+    if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+    return b.createdAtMs.compareTo(a.createdAtMs);
+  }
 
   static const int maxStoredChars = 300;
 
-  static String _trimForStorage(String text) => text.length <= maxStoredChars
-      ? text
-      : '${text.substring(0, maxStoredChars)}…';
+  static String _trimForStorage(String text) =>
+      TextSafety.truncate(text, maxStoredChars);
 
   SummaryModel trimmedForStorage() => SummaryModel(
     id: id,
@@ -36,6 +68,8 @@ class SummaryModel {
     keywords: keywords,
     originalWordCount: originalWordCount,
     summaryWordCount: summaryWordCount,
+    pinned: pinned,
+    tags: tags,
   );
 
   factory SummaryModel.fromSummary(
@@ -70,7 +104,22 @@ class SummaryModel {
           .toList(),
       originalWordCount: json['originalWordCount'] as int? ?? 0,
       summaryWordCount: json['summaryWordCount'] as int? ?? 0,
+      pinned: json['pinned'] as bool? ?? false,
+      tags: _sanitizeTags(json['tags']),
     );
+  }
+
+  static List<String> _sanitizeTags(Object? raw) {
+    if (raw is! List<dynamic>) return const [];
+    final tags = <String>[];
+    for (final item in raw) {
+      if (item is! String) continue;
+      final tag = normalizeTag(item);
+      if (tag == null || tags.contains(tag)) continue;
+      tags.add(tag);
+      if (tags.length >= maxTags) break;
+    }
+    return tags;
   }
 
   Map<String, dynamic> toJson() => {
@@ -82,6 +131,8 @@ class SummaryModel {
     'keywords': keywords,
     'originalWordCount': originalWordCount,
     'summaryWordCount': summaryWordCount,
+    'pinned': pinned,
+    'tags': tags,
   };
 
   bool matches(String query) {
@@ -94,6 +145,9 @@ class SummaryModel {
     }
     for (final k in keywords) {
       if (k.toLowerCase().contains(q)) return true;
+    }
+    for (final t in tags) {
+      if (t.toLowerCase().contains(q)) return true;
     }
     return false;
   }

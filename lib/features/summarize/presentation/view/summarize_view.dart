@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_sizes.dart';
-import '../../../../core/localization/app_strings.dart';
+import '../../../../core/errors/failures.dart';
 import '../../../../core/services/platform_info.dart';
+import '../../../../core/summarizer/extractive_summarizer.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/responsive.dart';
-import '../pages/capture_page.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 import '../cubit/summarize_cubit.dart';
 import '../cubit/summarize_state.dart';
+import '../pages/capture_page.dart';
 import '../widgets/file_info_card.dart';
 import '../widgets/summary_result_section.dart';
 
@@ -28,7 +32,10 @@ class _SummarizeViewState extends State<SummarizeView> {
 
   SummarizeStatus? _lastStatus;
 
+  Failure? _lastShownFailure;
+
   String? _countedInput;
+
   int _cachedWordCount = 0;
 
   @override
@@ -43,16 +50,18 @@ class _SummarizeViewState extends State<SummarizeView> {
     ).push<XFile>(MaterialPageRoute(builder: (_) => const CapturePage()));
 
     if (captured != null && mounted) {
-      context.read<SummarizeCubit>().recognizeImage(captured);
+      unawaited(
+        context.read<SummarizeCubit>().recognizeImage(captured, mirrored: true),
+      );
     }
   }
 
   void _summarize() {
     if (_inputController.text.trim().isEmpty) {
-      final s = AppStrings.of(context);
+      final strings = AppLocalizations.of(context);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(s.emptyInput)));
+      ).showSnackBar(SnackBar(content: Text(strings.emptyInput)));
       return;
     }
 
@@ -60,71 +69,85 @@ class _SummarizeViewState extends State<SummarizeView> {
     context.read<SummarizeCubit>().summarize();
   }
 
+  void _syncWordCount(String text) {
+    if (_countedInput == text) return;
+    _countedInput = text;
+    _cachedWordCount = _countWords(text);
+  }
+
+  void _handleState(BuildContext context, SummarizeState state) {
+    final strings = AppLocalizations.of(context);
+
+    if (state.status == SummarizeStatus.success &&
+        _lastStatus != SummarizeStatus.success) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final resultContext = _resultKey.currentContext;
+        if (resultContext == null) return;
+        Scrollable.ensureVisible(
+          resultContext,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    }
+    _lastStatus = state.status;
+
+    final preview = state.previewText;
+    if (preview != null) {
+      if (_inputController.text != preview) {
+        _inputController.text = preview;
+        _inputController.selection = const TextSelection.collapsed(offset: 0);
+      }
+    } else if (state.inputText != _inputController.text) {
+      _inputController.text = state.inputText;
+      _inputController.selection = TextSelection.collapsed(
+        offset: _inputController.text.length,
+      );
+    }
+
+    _syncWordCount(state.inputText);
+
+    final failure = state.failure;
+    if (failure == null || state.status != SummarizeStatus.failure) {
+      _lastShownFailure = null;
+    } else if (failure != _lastShownFailure) {
+      _lastShownFailure = failure;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(failureToMessage(failure, strings))),
+        );
+    }
+
+    final notice = state.notice;
+    if (notice != null) {
+      final message = switch (notice) {
+        'pdfLimited' => strings.pdfPagesLimited,
+        'truncated' => strings.textTruncated,
+        'exported' => strings.exported,
+        'exportFailed' => strings.exportFailed,
+        'voiceUnavailable' => strings.voiceUnavailable,
+        'shareFailed' => strings.shareFailed,
+        _ => strings.textTruncated,
+      };
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      context.read<SummarizeCubit>().consumeNotice();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final strings = AppLocalizations.of(context);
 
     return BlocConsumer<SummarizeCubit, SummarizeState>(
-      listener: (context, state) {
-        if (state.status == SummarizeStatus.success &&
-            _lastStatus != SummarizeStatus.success) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final resultContext = _resultKey.currentContext;
-            if (resultContext != null) {
-              Scrollable.ensureVisible(
-                resultContext,
-                duration: const Duration(milliseconds: 450),
-                curve: Curves.easeOutCubic,
-              );
-            }
-          });
-        }
-        _lastStatus = state.status;
-
-        final preview = state.previewText;
-        if (preview != null) {
-          if (_inputController.text != preview) {
-            _inputController.text = preview;
-            _inputController.selection = const TextSelection.collapsed(
-              offset: 0,
-            );
-          }
-        } else if (state.inputText != _inputController.text) {
-          _inputController.text = state.inputText;
-          _inputController.selection = TextSelection.collapsed(
-            offset: _inputController.text.length,
-          );
-        }
-
-        final failure = state.failure;
-        if (failure != null) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(failureToMessage(failure, s))),
-            );
-        }
-
-        final notice = state.notice;
-        if (notice != null) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(
-                  notice == 'pdfLimited' ? s.pdfPagesLimited : s.textTruncated,
-                ),
-              ),
-            );
-          context.read<SummarizeCubit>().consumeNotice();
-        }
-      },
+      listener: _handleState,
       builder: (context, state) {
-        if (state.fileInfo == null && _countedInput != state.inputText) {
-          _countedInput = state.inputText;
-          _cachedWordCount = _countWords(state.inputText);
-        }
-        final wordCount = state.fileInfo?.wordCount ?? _cachedWordCount;
+        _syncWordCount(state.inputText);
+        final wordCount = state.previewText != null
+            ? (state.fileInfo?.wordCount ?? _cachedWordCount)
+            : _cachedWordCount;
         final busy =
             state.status == SummarizeStatus.loading || state.extracting;
 
@@ -133,16 +156,18 @@ class _SummarizeViewState extends State<SummarizeView> {
             title: Column(
               children: [
                 Text(
-                  s.appName,
+                  strings.appName,
                   style: const TextStyle(
                     fontFamily: 'Cairo',
+                    fontFamilyFallback: ['NotoSansArabic'],
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  s.appTagline,
-                  style: AppTextStyles.hint(context).copyWith(fontSize: 11),
-                ),
+                if (MediaQuery.textScalerOf(context).scale(1.0) <= 1.2)
+                  Text(
+                    strings.appTagline,
+                    style: AppTextStyles.hint(context).copyWith(fontSize: 11),
+                  ),
               ],
             ),
           ),
@@ -152,7 +177,7 @@ class _SummarizeViewState extends State<SummarizeView> {
                 Expanded(
                   child: _buildScrollContent(
                     context,
-                    s,
+                    strings,
                     state,
                     wordCount,
                     busy: busy,
@@ -162,7 +187,8 @@ class _SummarizeViewState extends State<SummarizeView> {
                   busy: busy,
                   loading: state.status == SummarizeStatus.loading,
                   extracting: state.extracting,
-                  label: s.summarizeButton,
+                  extractingLabel: strings.extractingLabel,
+                  label: strings.summarizeButton,
                   onSummarize: _summarize,
                 ),
               ],
@@ -175,7 +201,7 @@ class _SummarizeViewState extends State<SummarizeView> {
 
   Widget _buildScrollContent(
     BuildContext context,
-    AppStrings s,
+    AppLocalizations strings,
     SummarizeState state,
     int wordCount, {
     required bool busy,
@@ -191,12 +217,17 @@ class _SummarizeViewState extends State<SummarizeView> {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _buildInputCard(context, s, state, wordCount, busy: busy),
+                  _buildInputCard(
+                    context,
+                    strings,
+                    state,
+                    wordCount,
+                    busy: busy,
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: AppSizes.paddingMedium),
-
             Expanded(
               flex: 4,
               child: ListView(
@@ -217,8 +248,7 @@ class _SummarizeViewState extends State<SummarizeView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildInputCard(context, s, state, wordCount, busy: busy),
-
+              _buildInputCard(context, strings, state, wordCount, busy: busy),
               if (state.summary != null) ...[
                 const SizedBox(height: AppSizes.paddingLarge),
                 _buildResultSection(state),
@@ -232,11 +262,13 @@ class _SummarizeViewState extends State<SummarizeView> {
 
   Widget _buildInputCard(
     BuildContext context,
-    AppStrings s,
+    AppLocalizations strings,
     SummarizeState state,
     int wordCount, {
     required bool busy,
   }) {
+    final cubit = context.read<SummarizeCubit>();
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSizes.paddingMedium),
@@ -251,42 +283,72 @@ class _SummarizeViewState extends State<SummarizeView> {
             else
               TextField(
                 controller: _inputController,
-                onChanged: context.read<SummarizeCubit>().setInput,
+                onChanged: cubit.setInput,
                 minLines: 6,
                 maxLines: 12,
-
                 maxLength: SummarizeCubit.maxInputChars,
-                textDirection: null,
                 decoration: InputDecoration(
-                  hintText: s.inputHint,
+                  hintText: strings.inputHint,
                   border: InputBorder.none,
-
                   counterText: '',
                 ),
                 style: AppTextStyles.body(context),
               ),
             const SizedBox(height: AppSizes.paddingSmall),
-
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                strings.lengthLabel,
+                style: AppTextStyles.hint(context),
+              ),
+            ),
+            const SizedBox(height: AppSizes.paddingSmall),
+            SegmentedButton<SummaryLength>(
+              segments: [
+                ButtonSegment(
+                  value: SummaryLength.short,
+                  label: Text(strings.lengthShort),
+                ),
+                ButtonSegment(
+                  value: SummaryLength.medium,
+                  label: Text(strings.lengthMedium),
+                ),
+                ButtonSegment(
+                  value: SummaryLength.detailed,
+                  label: Text(strings.lengthDetailed),
+                ),
+              ],
+              showSelectedIcon: false,
+              selected: {state.summaryLength},
+              onSelectionChanged: busy
+                  ? null
+                  : (selection) => context
+                        .read<SummarizeCubit>()
+                        .setSummaryLength(selection.first),
+            ),
+            const SizedBox(height: AppSizes.paddingSmall),
             Wrap(
               spacing: AppSizes.paddingSmall,
               runSpacing: AppSizes.paddingSmall,
               children: [
                 OutlinedButton.icon(
-                  onPressed: busy
-                      ? null
-                      : context.read<SummarizeCubit>().loadFromFile,
+                  onPressed: busy ? null : cubit.loadFromFile,
                   icon: const Icon(Icons.folder_open_outlined),
-                  label: Text(s.openFile),
+                  label: Text(strings.openFile),
                 ),
-                if (!_cameraHiddenOnThisPlatform)
+                OutlinedButton.icon(
+                  onPressed: busy ? null : cubit.pickAndRecognizeImage,
+                  icon: const Icon(Icons.image_outlined),
+                  label: Text(strings.pickImage),
+                ),
+                if (!isDesktop)
                   OutlinedButton.icon(
                     onPressed: busy ? null : _openCamera,
                     icon: const Icon(Icons.photo_camera_outlined),
-                    label: Text(s.camera),
+                    label: Text(strings.camera),
                   ),
               ],
             ),
-
             if (state.fileInfo != null) ...[
               const SizedBox(height: AppSizes.paddingSmall),
               FileInfoCard(
@@ -294,25 +356,22 @@ class _SummarizeViewState extends State<SummarizeView> {
                 previewing: state.previewText != null,
                 ocrProgress: state.ocrProgress,
                 onRunOcr: state.fileInfo!.scanned && !state.extracting
-                    ? context.read<SummarizeCubit>().ocrScannedPdf
+                    ? cubit.ocrScannedPdf
                     : null,
               ),
             ],
-
             const SizedBox(height: AppSizes.paddingSmall),
             Row(
               children: [
                 if (state.inputText.isNotEmpty)
                   TextButton.icon(
-                    onPressed: busy
-                        ? null
-                        : context.read<SummarizeCubit>().clearInput,
+                    onPressed: busy ? null : cubit.clearInput,
                     icon: const Icon(Icons.clear_all, size: 18),
-                    label: Text(s.clearButton),
+                    label: Text(strings.clearButton),
                   ),
                 const Spacer(),
                 Text(
-                  '$wordCount ${s.words}',
+                  '$wordCount ${strings.words}',
                   style: AppTextStyles.hint(context),
                 ),
               ],
@@ -329,16 +388,15 @@ class _SummarizeViewState extends State<SummarizeView> {
       child: SummaryResultSection(
         summary: state.summary!,
         restoredFromHistory: state.restoredFromHistory,
+        saveFailed: state.saveFailed,
       ),
     );
   }
 
-  static final bool _cameraHiddenOnThisPlatform = isWindows;
-
   static int _countWords(String text) {
     var count = 0;
-    for (final w in text.split(RegExp(r'\s+'))) {
-      if (w.trim().isNotEmpty) count++;
+    for (final word in text.split(RegExp(r'\s+'))) {
+      if (word.trim().isNotEmpty) count++;
     }
     return count;
   }
@@ -348,6 +406,7 @@ class _SummarizeBar extends StatelessWidget {
   final bool busy;
   final bool loading;
   final bool extracting;
+  final String extractingLabel;
   final String label;
   final VoidCallback onSummarize;
 
@@ -355,6 +414,7 @@ class _SummarizeBar extends StatelessWidget {
     required this.busy,
     required this.loading,
     required this.extracting,
+    required this.extractingLabel,
     required this.label,
     required this.onSummarize,
   });
@@ -381,7 +441,10 @@ class _SummarizeBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (extracting) ...[
-              const LinearProgressIndicator(minHeight: 3),
+              LinearProgressIndicator(
+                minHeight: 3,
+                semanticsLabel: extractingLabel,
+              ),
               const SizedBox(height: AppSizes.paddingSmall),
             ],
             SizedBox(
@@ -396,8 +459,11 @@ class _SummarizeBar extends StatelessWidget {
                       )
                     : const Icon(Icons.auto_awesome_outlined),
                 label: Text(
-                  extracting ? '…' : label,
-                  style: const TextStyle(fontFamily: 'Cairo'),
+                  extracting ? '\u2026' : label,
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontFamilyFallback: ['NotoSansArabic'],
+                  ),
                 ),
               ),
             ),

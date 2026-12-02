@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/core/services/file_type_detector.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FileTypeDetector — باج BMP RangeError', () {

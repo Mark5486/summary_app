@@ -1,3 +1,5 @@
+import 'arabic_normalizer.dart';
+
 abstract final class Stopwords {
   static const Set<String> arabic = {
     'في',
@@ -246,8 +248,13 @@ abstract final class Stopwords {
     'shall',
   };
 
-  static bool isStopword(String normalizedWord) {
-    return arabic.contains(normalizedWord) ||
-        english.contains(normalizedWord.toLowerCase());
+  static final Set<String> _normalizedArabic = arabic
+      .map(ArabicNormalizer.normalizeWord)
+      .toSet();
+
+  static bool isStopword(String word) {
+    final normalized = ArabicNormalizer.normalizeWord(word);
+    return _normalizedArabic.contains(normalized) ||
+        english.contains(normalized.toLowerCase());
   }
 }

@@ -1,23 +1,19 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/features/summarize/presentation/cubit/summarize_cubit.dart';
 import 'package:besbasa/features/summarize/presentation/cubit/summarize_state.dart';
 import 'package:besbasa/features/summarize/presentation/view/summarize_view.dart';
+import 'package:besbasa/l10n/gen/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 class _MockSummarizeCubit extends MockCubit<SummarizeState>
     implements SummarizeCubit {}
 
 Widget _wrap(SummarizeCubit cubit) => MaterialApp(
   locale: const Locale('ar'),
-  supportedLocales: const [Locale('ar'), Locale('en')],
-  localizationsDelegates: const [
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
   home: BlocProvider<SummarizeCubit>.value(
     value: cubit,
     child: const SummarizeView(),

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/accessibility/accessibility_cubit.dart';
+import 'core/accessibility/accessibility_state.dart';
 import 'core/constants/app_routes.dart';
 import 'core/localization/cubit/locale_cubit.dart';
 import 'core/localization/cubit/locale_state.dart';
@@ -11,6 +12,7 @@ import 'core/theme/cubit/theme_cubit.dart';
 import 'core/theme/cubit/theme_state.dart';
 import 'core/utils/service_locator.dart';
 import 'core/widgets/app_scroll_behavior.dart';
+import 'l10n/gen/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,18 +23,28 @@ Future<void> main() async {
   final localeCubit = getIt<LocaleCubit>();
   await themeCubit.ensureLoaded();
   await localeCubit.ensureLoaded();
+  final accessibilityCubit = getIt<AccessibilityCubit>();
+  await accessibilityCubit.ensureLoaded();
 
-  runApp(BesbasaApp(themeCubit: themeCubit, localeCubit: localeCubit));
+  runApp(
+    BesbasaApp(
+      themeCubit: themeCubit,
+      localeCubit: localeCubit,
+      accessibilityCubit: accessibilityCubit,
+    ),
+  );
 }
 
 class BesbasaApp extends StatelessWidget {
   final ThemeCubit themeCubit;
   final LocaleCubit localeCubit;
+  final AccessibilityCubit accessibilityCubit;
 
   const BesbasaApp({
     super.key,
     required this.themeCubit,
     required this.localeCubit,
+    required this.accessibilityCubit,
   });
 
   @override
@@ -41,31 +53,52 @@ class BesbasaApp extends StatelessWidget {
       providers: [
         BlocProvider<ThemeCubit>.value(value: themeCubit),
         BlocProvider<LocaleCubit>.value(value: localeCubit),
+        BlocProvider<AccessibilityCubit>.value(value: accessibilityCubit),
       ],
       child: BlocBuilder<ThemeCubit, ThemeState>(
         builder: (context, themeState) {
           return BlocBuilder<LocaleCubit, LocaleState>(
             builder: (context, localeState) {
-              return MaterialApp(
-                title: 'ببساطة',
-                debugShowCheckedModeBanner: false,
+              return BlocBuilder<AccessibilityCubit, AccessibilityState>(
+                builder: (context, access) => MaterialApp(
+                  onGenerateTitle: (context) =>
+                      AppLocalizations.of(context).appName,
+                  debugShowCheckedModeBanner: false,
 
-                scrollBehavior: const AppScrollBehavior(),
+                  scrollBehavior: const AppScrollBehavior(),
 
-                locale: Locale(localeState.languageCode),
-                supportedLocales: const [Locale('ar'), Locale('en')],
-                localizationsDelegates: const [
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
+                  locale: Locale(localeState.languageCode),
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
 
-                theme: LightTheme.theme,
-                darkTheme: DarkTheme.theme,
-                themeMode: themeState.mode,
+                  builder: (context, child) {
+                    final media = MediaQuery.of(context);
+                    final scaler = access.largeText
+                        ? TextScaler.linear(
+                            (media.textScaler.scale(1.0) * access.textScale)
+                                .clamp(1.0, 2.2)
+                                .toDouble(),
+                          )
+                        : media.textScaler;
+                    return MediaQuery(
+                      data: media.copyWith(textScaler: scaler),
+                      child: child ?? const SizedBox.shrink(),
+                    );
+                  },
+                  theme: ContrastTheme.apply(
+                    LightTheme.theme,
+                    enabled: access.highContrast,
+                  ),
+                  darkTheme: ContrastTheme.apply(
+                    DarkTheme.theme,
+                    enabled: access.highContrast,
+                  ),
+                  themeMode: themeState.mode,
 
-                initialRoute: AppRoutes.initial,
-                onGenerateRoute: AppRouter.onGenerateRoute,
+                  initialRoute: AppRoutes.initial,
+                  onGenerateRoute: AppRouter.onGenerateRoute,
+                ),
               );
             },
           );

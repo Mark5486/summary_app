@@ -9,14 +9,17 @@ class Sentence {
 
   Sentence(this.index, this.text);
 
-  late final List<String> normalizedWords = _computeNormalizedWords();
+  late final List<String> words = _computeWords();
 
-  List<String> _computeNormalizedWords() {
+  late final List<String> normalizedWords = words
+      .map(ArabicNormalizer.normalizeWord)
+      .toList(growable: false);
+
+  List<String> _computeWords() {
     final normalized = ArabicNormalizer.normalizeText(text);
     final words = <String>[];
-    for (final w in normalized.split(_wordSeparator)) {
-      final n = ArabicNormalizer.normalizeWord(w);
-      if (n.isNotEmpty) words.add(n);
+    for (final word in normalized.split(_wordSeparator)) {
+      if (word.isNotEmpty) words.add(word);
     }
     return words;
   }

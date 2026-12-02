@@ -1,0 +1,165 @@
+{
+  "@@locale": "en",
+  "appName": "Besbasa",
+  "appTagline": "Any material… made simple",
+  "tabSummarize": "Summarize",
+  "tabHistory": "History",
+  "tabSettings": "Settings",
+  "inputHint": "Paste text here… or open a file or capture a page",
+  "summarizeButton": "Summarize simply",
+  "clearButton": "Clear",
+  "openFile": "File",
+  "camera": "Camera",
+  "words": "words",
+  "textTruncated": "Text is too large — only the first 200,000 characters were loaded",
+  "pointsTitle": "Key points",
+  "explanationTitle": "Simple explanation",
+  "copySummary": "Copy summary",
+  "copied": "Copied ✓",
+  "compressionLabel": "Compression",
+  "originalLabel": "Original",
+  "resultTitle": "Result",
+  "savedToHistory": "Saved to history ✓",
+  "saveFailed": "Summary is ready but was not saved to history",
+  "lastSummaryTitle": "Last summary from history",
+  "removeFromHome": "Clear from home",
+  "inputTooShort": "The text is too short — at least 30 words are needed to summarize meaningfully.",
+  "invalidFile": "This is not a text or PDF file — binary files (Word/images/archives) are not supported offline.",
+  "fileTooLarge": "The file is larger than 20 MB — try a smaller file.",
+  "pdfOpenFailed": "Could not open the PDF — it may be corrupted or password-protected.",
+  "pdfPagesLimited": "Only the first 50 pages were read for speed",
+  "pdfCharLimited": "Only the first 200,000 characters are summarized for speed",
+  "scannedPdf": "This PDF is scanned (image pages) — there is no text to extract directly.",
+  "runOcr": "Run OCR on the pages",
+  "previewNote": "Preview of the first 2,000 characters — summarizing uses the full text.",
+  "filePickCancelled": "File selection cancelled.",
+  "noTextFound": "No clear text found in the image — move closer, improve lighting, and try again.",
+  "recognitionFailed": "Something went wrong reading the image — try again.",
+  "cameraFailed": "Something went wrong with the camera — try again or open a file instead.",
+  "unexpected": "Something unexpected happened — try again.",
+  "emptyInput": "Type or paste some text first 🙂",
+  "captureTitle": "Capture page",
+  "captureButton": "Capture",
+  "cameraPermissionDenied": "Camera permission denied — open system settings and allow it.",
+  "noCamera": "No camera available on this device — paste text or open a file instead.",
+  "historyTitle": "Summary history",
+  "searchHint": "Search history…",
+  "historyEmpty": "No summaries yet — summarize your first text and it will be saved here.",
+  "noSearchResults": "No results for this search.",
+  "delete": "Delete",
+  "deleted": "Deleted ✓",
+  "storageFailed": "Could not read or write the history — try again.",
+  "clearAll": "Clear all",
+  "clearAllConfirm": "Delete all saved summaries?",
+  "cancel": "Cancel",
+  "confirm": "Yes, delete",
+  "settingsTitle": "Settings",
+  "notFoundTitle": "Page not found",
+  "notFoundMessage": "This link does not exist in the app.",
+  "ocrProgressLabel": "Reading the file pages",
+  "extractingLabel": "Preparing the text",
+  "darkMode": "Dark mode",
+  "language": "Language",
+  "arabic": "Arabic",
+  "english": "English",
+  "lengthLabel": "Summary length",
+  "lengthShort": "Short",
+  "lengthMedium": "Medium",
+  "lengthDetailed": "Detailed",
+  "showInSource": "Show in source text",
+  "hideInSource": "Hide source text",
+  "sourceHighlightNote": "The sentences the summary came from are highlighted",
+  "sourcePreviewNote": "Preview of the first 4,000 characters of the source text",
+  "reviewCards": "Review cards",
+  "tapToReveal": "Tap to reveal the answer",
+  "questionLabel": "Question",
+  "answerLabel": "Answer",
+  "nextCard": "Next",
+  "previousCard": "Previous",
+  "exportSummary": "Export as a text file",
+  "exported": "File exported ✓",
+  "exportFailed": "Could not export the file — try again.",
+  "searchInSummary": "Search in summary",
+  "searchInSummaryHint": "Type a word to search the summary…",
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "addTag": "Add tag",
+  "addTagHint": "Tag name…",
+  "removeTag": "Remove tag",
+  "add": "Add",
+  "accessibility": "Accessibility",
+  "largeText": "Larger text",
+  "highContrast": "Higher contrast",
+  "pdfExtracted": "Extracted {words} words from {pages, plural, =1{1 page} other{{pages} pages}}",
+  "@pdfExtracted": {
+    "placeholders": {
+      "words": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "txtLoaded": "Text file loaded — {words} words",
+  "@txtLoaded": {
+    "placeholders": {
+      "words": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrExtracted": "Extracted {words} words via OCR from the file images",
+  "@ocrExtracted": {
+    "placeholders": {
+      "words": {
+        "type": "int"
+      }
+    }
+  },
+  "cardCounter": "{current} of {total}",
+  "@cardCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "matchesFound": "{count, plural, =1{1 match} other{{count} matches}}",
+  "@matchesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesLoaded": "{files} files loaded together — {words} words",
+  "@filesLoaded": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "words": {
+        "type": "int"
+      }
+    }
+  },
+  "someFilesSkipped": "{count} skipped (scanned, unsupported or over the limit)",
+  "@someFilesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickImage": "Image",
+  "cameraUnavailable": "The camera is not working right now — try again or pick an image from the device.",
+  "readAloud": "Read aloud",
+  "stopReading": "Stop reading",
+  "shareSummary": "Share",
+  "voiceUnavailable": "No voice for this language on your device.",
+  "shareFailed": "Could not open sharing — try again."
+}

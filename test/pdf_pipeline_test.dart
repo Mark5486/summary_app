@@ -4,12 +4,13 @@ import 'dart:typed_data';
 import 'package:besbasa/core/services/file_text_service.dart';
 import 'package:besbasa/core/services/pdf/arabic_presentation_forms.dart';
 import 'package:besbasa/core/services/pdf/pdf_text_cleaning.dart';
+import 'package:characters/characters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('تطبيع أشكال العرض العربية (Presentation Forms)', () {
     test('الأشكال المتصلة بتترجع لحروف قياسية', () {
-      final shaped = '\uFE91\uFE8E';
+      const shaped = '\uFE91\uFE8E';
       expect(PdfTextCleaner.normalizePresentationForms(shaped), '\u0628\u0627');
     });
 
@@ -71,6 +72,14 @@ void main() {
       final lines = result.split('\n');
       expect(lines[0], contains('الطريق'));
       expect(lines[1], 'كتاب.');
+    });
+
+    test('التشكيل بيفضل على حروفه بعد قلب السطر المعكوس', () {
+      const logical =
+          'الْعِلْمُ نُورٌ يُضِيءُ دَرْبَ الْمُتَعَلِّمِ فِي كُلِّ حَالٍ.';
+      final visual = logical.characters.toList().reversed.join();
+
+      expect(ArabicOrderFixer.fix(visual), logical);
     });
 
     test('النص الإنجليزي ميتلمسش', () {

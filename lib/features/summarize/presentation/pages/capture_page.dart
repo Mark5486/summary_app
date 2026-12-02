@@ -2,7 +2,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_sizes.dart';
-import '../../../../core/localization/app_strings.dart';
+import '../../../../l10n/gen/app_localizations.dart';
 
 class CapturePage extends StatefulWidget {
   const CapturePage({super.key});
@@ -38,7 +38,7 @@ class _CapturePageState extends State<CapturePage> {
       final controller = CameraController(
         back,
 
-        ResolutionPreset.ultraHigh,
+        ResolutionPreset.high,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
@@ -54,12 +54,18 @@ class _CapturePageState extends State<CapturePage> {
         _controller = controller;
         _ready = true;
       });
-    } on CameraException {
-      if (mounted) setState(() => _error = 'camera');
+    } on CameraException catch (error) {
+      if (mounted) setState(() => _error = _errorKind(error));
     } catch (_) {
       if (mounted) setState(() => _error = 'camera');
     }
   }
+
+  static String _errorKind(CameraException error) =>
+      error.code.contains('AccessDenied') ||
+          error.code.contains('PermissionDenied')
+      ? 'denied'
+      : 'camera';
 
   @override
   void dispose() {
@@ -75,13 +81,16 @@ class _CapturePageState extends State<CapturePage> {
       final image = await controller.takePicture();
       if (mounted) Navigator.of(context).pop(image);
     } on CameraException {
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).cameraFailed)),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+    final s = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -108,9 +117,11 @@ class _CapturePageState extends State<CapturePage> {
                     ),
                     const SizedBox(height: AppSizes.paddingMedium),
                     Text(
-                      _error == 'no_camera'
-                          ? s.noCamera
-                          : s.cameraPermissionDenied,
+                      switch (_error) {
+                        'no_camera' => s.noCamera,
+                        'denied' => s.cameraPermissionDenied,
+                        _ => s.cameraUnavailable,
+                      },
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white70),
                     ),
@@ -128,6 +139,7 @@ class _CapturePageState extends State<CapturePage> {
                 padding: const EdgeInsets.all(AppSizes.paddingLarge),
                 child: FloatingActionButton.large(
                   onPressed: _capture,
+                  tooltip: s.captureButton,
                   child: const Icon(Icons.camera_alt_outlined),
                 ),
               ),

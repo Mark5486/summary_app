@@ -14,7 +14,7 @@ class LocaleCubit extends Cubit<LocaleState> {
   Future<void> ensureLoaded() async {
     final saved = storage.getString(StorageKeys.locale);
     if (saved == 'ar') {
-      emit(const LocaleState(languageCode: 'ar'));
+      emit(const LocaleState());
     } else if (saved == 'en') {
       emit(const LocaleState(languageCode: 'en'));
     }

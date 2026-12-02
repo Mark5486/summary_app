@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/errors/failures.dart';
+import '../../../../core/summarizer/extractive_summarizer.dart';
 import '../../domain/entities/summary.dart';
 
 enum SummarizeStatus { idle, loading, success, failure }
@@ -14,6 +15,10 @@ class FileLoadInfo extends Equatable {
   final bool scanned;
   final bool fromOcr;
 
+  final int fileCount;
+
+  final int skippedCount;
+
   const FileLoadInfo({
     required this.isPdf,
     required this.wordCount,
@@ -22,6 +27,8 @@ class FileLoadInfo extends Equatable {
     this.charLimitReached = false,
     this.scanned = false,
     this.fromOcr = false,
+    this.fileCount = 1,
+    this.skippedCount = 0,
   });
 
   @override
@@ -33,6 +40,8 @@ class FileLoadInfo extends Equatable {
     charLimitReached,
     scanned,
     fromOcr,
+    fileCount,
+    skippedCount,
   ];
 }
 
@@ -57,8 +66,15 @@ class SummarizeState extends Equatable {
 
   final bool restoredFromHistory;
 
+  final bool saveFailed;
+
+  final SummaryLength summaryLength;
+
+  final bool speaking;
+
   const SummarizeState({
     this.status = SummarizeStatus.idle,
+    this.summaryLength = SummaryLength.medium,
     this.inputText = '',
     this.summary,
     this.failure,
@@ -68,6 +84,8 @@ class SummarizeState extends Equatable {
     this.previewText,
     this.ocrProgress,
     this.restoredFromHistory = false,
+    this.saveFailed = false,
+    this.speaking = false,
   });
 
   SummarizeState copyWith({
@@ -87,15 +105,20 @@ class SummarizeState extends Equatable {
     bool clearPreview = false,
     bool clearOcrProgress = false,
     bool? restoredFromHistory,
+    bool? saveFailed,
+    SummaryLength? summaryLength,
+    bool? speaking,
   }) {
     return SummarizeState(
       status: status ?? this.status,
+      summaryLength: summaryLength ?? this.summaryLength,
+      speaking: speaking ?? this.speaking,
       inputText: inputText ?? this.inputText,
       summary: clearSummary ? null : (summary ?? this.summary),
-
       restoredFromHistory: clearSummary
           ? false
           : (restoredFromHistory ?? this.restoredFromHistory),
+      saveFailed: clearSummary ? false : (saveFailed ?? this.saveFailed),
       failure: clearFailure ? null : (failure ?? this.failure),
       extracting: extracting ?? this.extracting,
       notice: clearNotice ? null : (notice ?? this.notice),
@@ -117,5 +140,8 @@ class SummarizeState extends Equatable {
     previewText,
     ocrProgress,
     restoredFromHistory,
+    saveFailed,
+    summaryLength,
+    speaking,
   ];
 }

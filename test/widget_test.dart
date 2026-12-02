@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:besbasa/core/accessibility/accessibility_cubit.dart';
 import 'package:besbasa/core/localization/cubit/locale_cubit.dart';
 import 'package:besbasa/core/routes/app_router.dart';
 import 'package:besbasa/core/services/local_storage_service.dart';
@@ -9,6 +6,9 @@ import 'package:besbasa/core/theme/app_theme.dart';
 import 'package:besbasa/core/theme/cubit/theme_cubit.dart';
 import 'package:besbasa/core/utils/service_locator.dart';
 import 'package:besbasa/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _initDi() async {
@@ -36,7 +36,11 @@ void main() {
       await localeCubit.ensureLoaded();
 
       await tester.pumpWidget(
-        BesbasaApp(themeCubit: themeCubit, localeCubit: localeCubit),
+        BesbasaApp(
+          themeCubit: themeCubit,
+          localeCubit: localeCubit,
+          accessibilityCubit: AccessibilityCubit(storage),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -66,7 +70,11 @@ void main() {
       await localeCubit.ensureLoaded();
 
       await tester.pumpWidget(
-        BesbasaApp(themeCubit: themeCubit, localeCubit: localeCubit),
+        BesbasaApp(
+          themeCubit: themeCubit,
+          localeCubit: localeCubit,
+          accessibilityCubit: AccessibilityCubit(storage),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -103,7 +111,11 @@ void main() {
       await localeCubit.ensureLoaded();
 
       await tester.pumpWidget(
-        BesbasaApp(themeCubit: themeCubit, localeCubit: localeCubit),
+        BesbasaApp(
+          themeCubit: themeCubit,
+          localeCubit: localeCubit,
+          accessibilityCubit: AccessibilityCubit(storage),
+        ),
       );
       await tester.pumpAndSettle();
 

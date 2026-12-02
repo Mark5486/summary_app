@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../errors/exceptions.dart';
+import '../utils/text_safety.dart';
 import 'sentence_splitter.dart';
 import 'stopwords.dart';
 
@@ -29,16 +30,27 @@ class SummaryResult {
   }
 }
 
+enum SummaryLength { short, medium, detailed }
+
 abstract final class ExtractiveSummarizer {
   static const int minWordCount = 30;
 
   static const int maxPoints = 5;
 
+  static const int maxDetailedPoints = 8;
+
   static const int maxKeywords = 4;
 
   static const int _maxPointChars = 180;
 
-  static SummaryResult summarize(String text) {
+  static const int _maxShortPointChars = 140;
+
+  static const int _maxDetailedPointChars = 260;
+
+  static SummaryResult summarize(
+    String text, {
+    SummaryLength length = SummaryLength.medium,
+  }) {
     final sentences = SentenceSplitter.split(text);
     final originalWordCount = _countWords(text);
 
@@ -46,40 +58,45 @@ abstract final class ExtractiveSummarizer {
       throw const InputTooShortException();
     }
 
-    final freq = <String, int>{};
+    final frequencies = <String, int>{};
+    final displayForms = <String, String>{};
     for (final sentence in sentences) {
-      for (final word in sentence.normalizedWords) {
-        final lower = word.toLowerCase();
-        if (Stopwords.isStopword(lower) || word.length < 2) continue;
-        freq[word] = (freq[word] ?? 0) + 1;
+      for (var i = 0; i < sentence.words.length; i++) {
+        final key = sentence.normalizedWords[i].toLowerCase();
+        if (key.length < 2 || Stopwords.isStopword(key)) continue;
+        frequencies[key] = (frequencies[key] ?? 0) + 1;
+        displayForms.putIfAbsent(key, () => sentence.words[i]);
       }
     }
 
-    if (freq.isEmpty) {
+    if (frequencies.isEmpty) {
       throw const InputTooShortException();
     }
 
-    final maxFreq = freq.values.reduce((a, b) => a > b ? a : b);
+    final maxFrequency = frequencies.values.reduce((a, b) => a > b ? a : b);
 
-    double wordWeight(String w) => (freq[w] ?? 0) / maxFreq;
+    double wordWeight(String key) => (frequencies[key] ?? 0) / maxFrequency;
 
     final scored = <_ScoredSentence>[];
+    final seenSentences = <String>{};
     for (final sentence in sentences) {
-      final words = sentence.normalizedWords;
-      if (words.isEmpty) continue;
+      if (sentence.words.isEmpty) continue;
+      if (!seenSentences.add(sentence.normalizedWords.join(' '))) continue;
 
       var sum = 0.0;
       var meaningful = 0;
-      for (final w in words) {
-        final lower = w.toLowerCase();
-        if (Stopwords.isStopword(lower)) continue;
-        sum += wordWeight(w);
+      for (var i = 0; i < sentence.words.length; i++) {
+        final key = sentence.normalizedWords[i].toLowerCase();
+        if (Stopwords.isStopword(key)) continue;
+        sum += wordWeight(key);
         meaningful++;
       }
 
       if (meaningful == 0) continue;
 
-      final lengthPenalty = math.sqrt(words.length).clamp(1.0, double.infinity);
+      final lengthPenalty = math
+          .sqrt(sentence.words.length)
+          .clamp(1.0, double.infinity);
       var score = sum / lengthPenalty;
 
       if (sentence.index < 2) score *= 1.15;
@@ -91,13 +108,26 @@ abstract final class ExtractiveSummarizer {
       throw const InputTooShortException();
     }
 
-    int targetPoints;
-    if (sentences.length > 24) {
-      targetPoints = maxPoints;
-    } else if (sentences.length > 10) {
-      targetPoints = 4;
-    } else {
-      targetPoints = 3;
+    final int targetPoints;
+    switch (length) {
+      case SummaryLength.short:
+        targetPoints = sentences.length > 10 ? 3 : 2;
+      case SummaryLength.medium:
+        if (sentences.length > 24) {
+          targetPoints = maxPoints;
+        } else if (sentences.length > 10) {
+          targetPoints = 4;
+        } else {
+          targetPoints = 3;
+        }
+      case SummaryLength.detailed:
+        if (sentences.length > 24) {
+          targetPoints = maxDetailedPoints;
+        } else if (sentences.length > 10) {
+          targetPoints = 6;
+        } else {
+          targetPoints = 4;
+        }
     }
     final pointCount = scored.length < targetPoints
         ? scored.length
@@ -107,11 +137,21 @@ abstract final class ExtractiveSummarizer {
     final top = scored.take(pointCount).toList()
       ..sort((a, b) => a.sentence.index.compareTo(b.sentence.index));
 
-    final points = top.map((s) => _trimToWordLimit(s.sentence.text)).toList();
+    final maxPointChars = switch (length) {
+      SummaryLength.short => _maxShortPointChars,
+      SummaryLength.medium => _maxPointChars,
+      SummaryLength.detailed => _maxDetailedPointChars,
+    };
+    final points = top
+        .map((s) => _trimToWordLimit(s.sentence.text, maxPointChars))
+        .toList();
 
-    final sortedWords = freq.keys.toList()
-      ..sort((a, b) => freq[b]!.compareTo(freq[a]!));
-    final keywords = sortedWords.take(maxKeywords).toList();
+    final ranked = frequencies.keys.toList()
+      ..sort((a, b) => frequencies[b]!.compareTo(frequencies[a]!));
+    final keywords = ranked
+        .take(maxKeywords)
+        .map((key) => displayForms[key] ?? key)
+        .toList(growable: false);
 
     final explanation = _buildExplanation(
       keywords,
@@ -121,7 +161,7 @@ abstract final class ExtractiveSummarizer {
 
     final summaryWordCount = points.fold<int>(
       0,
-      (total, p) => total + _countWords(p),
+      (total, point) => total + _countWords(point),
     );
 
     return SummaryResult(
@@ -162,19 +202,21 @@ abstract final class ExtractiveSummarizer {
   }
 
   static String _trimToWordLimit(String text, [int maxChars = _maxPointChars]) {
-    final t = text.trim();
-    if (t.length <= maxChars) return t;
-    final cut = t.substring(0, maxChars);
+    final trimmed = text.trim();
+    if (trimmed.length <= maxChars) return trimmed;
+    final cut = TextSafety.truncate(trimmed, maxChars, ellipsis: '');
     final lastSpace = cut.lastIndexOf(' ');
-    return lastSpace > 40 ? '${cut.substring(0, lastSpace)}…' : '$cut…';
+    return lastSpace > 40
+        ? '${cut.substring(0, lastSpace)}\u2026'
+        : '$cut\u2026';
   }
 
   static final RegExp _whitespace = RegExp(r'\s+');
 
   static int _countWords(String text) {
     var count = 0;
-    for (final w in text.split(_whitespace)) {
-      if (w.trim().isNotEmpty) count++;
+    for (final word in text.split(_whitespace)) {
+      if (word.trim().isNotEmpty) count++;
     }
     return count;
   }

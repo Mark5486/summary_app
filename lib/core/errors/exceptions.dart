@@ -23,6 +23,11 @@ class FilePickCancelledException extends BesbasaException {
   const FilePickCancelledException();
 }
 
+class StorageException extends BesbasaException {
+  final String? detail;
+  const StorageException([this.detail]);
+}
+
 class NoTextFoundException extends BesbasaException {
   const NoTextFoundException();
 }

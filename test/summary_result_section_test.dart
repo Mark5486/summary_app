@@ -1,12 +1,12 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/features/summarize/domain/entities/summary.dart';
 import 'package:besbasa/features/summarize/presentation/cubit/summarize_cubit.dart';
 import 'package:besbasa/features/summarize/presentation/cubit/summarize_state.dart';
 import 'package:besbasa/features/summarize/presentation/widgets/summary_result_section.dart';
+import 'package:besbasa/l10n/gen/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockSummarizeCubit extends MockCubit<SummarizeState>
@@ -14,7 +14,7 @@ class _MockSummarizeCubit extends MockCubit<SummarizeState>
 
 Summary _makeSummary() => Summary(
   id: 'sid-1',
-  createdAt: DateTime(2026, 11, 1),
+  createdAt: DateTime(2026, 11),
   originalText: 'نص أصلي طويل للتلخيص التجريبي.',
   result: const SummaryResult(
     points: ['النيل أطول نهر', 'السد العالي يحمي مصر'],
@@ -28,6 +28,7 @@ Summary _makeSummary() => Summary(
 Future<_MockSummarizeCubit> _pumpSection(
   WidgetTester tester, {
   required bool restoredFromHistory,
+  bool saveFailed = false,
 }) async {
   final cubit = _MockSummarizeCubit();
   whenListen(
@@ -44,12 +45,8 @@ Future<_MockSummarizeCubit> _pumpSection(
   await tester.pumpWidget(
     MaterialApp(
       locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: BlocProvider<SummarizeCubit>.value(
         value: cubit,
         child: Scaffold(
@@ -57,6 +54,7 @@ Future<_MockSummarizeCubit> _pumpSection(
             child: SummaryResultSection(
               summary: _makeSummary(),
               restoredFromHistory: restoredFromHistory,
+              saveFailed: saveFailed,
             ),
           ),
         ),
@@ -84,6 +82,13 @@ void main() {
       expect(find.byIcon(Icons.delete_outline), findsNothing);
     });
 
+    testWidgets('فشل الحفظ بيظهر بشارة صريحة بدل "محفوظ"', (tester) async {
+      await _pumpSection(tester, restoredFromHistory: false, saveFailed: true);
+
+      expect(find.text('الملخص جاهز بس مش اتحفظ في السجل'), findsOneWidget);
+      expect(find.text('محفوظ في السجل ✓'), findsNothing);
+    });
+
     testWidgets('آخر ملخص المترجّع: عنوان مختلف + زرار مسح من الهوم', (
       tester,
     ) async {
@@ -97,7 +102,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pump();
 
-      verify(() => cubit.dismissRestoredSummary()).called(1);
+      verify(cubit.dismissRestoredSummary).called(1);
     });
   });
 }

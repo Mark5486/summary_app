@@ -1,3 +1,4 @@
 import 'dart:io';
 
-bool get isWindows => Platform.isWindows;
+bool get isDesktop =>
+    Platform.isWindows || Platform.isMacOS || Platform.isLinux;

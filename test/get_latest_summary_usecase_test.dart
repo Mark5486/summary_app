@@ -1,9 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/core/errors/failures.dart';
 import 'package:besbasa/features/history/data/models/summary_model.dart';
 import 'package:besbasa/features/history/domain/repositories/history_repository.dart';
 import 'package:besbasa/features/history/domain/usecases/history_usecases.dart';
 import 'package:besbasa/features/summarize/domain/entities/summary.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockHistoryRepository extends Mock implements HistoryRepository {}

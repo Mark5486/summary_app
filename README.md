@@ -1,30 +1,20 @@
-# Besbasa | Simply
+About the App
 
-**Summarize long texts in a simple and quick way — paste text, open a TXT or PDF file, or take a photo of the page. Get a few key points and a simple explanation. Fully offline.**
+The app helps users understand long texts more easily and quickly, whether they are lessons, articles, or reports.
 
-## About the App
+Ways to Use the App
 
-**Besbasa** is a text summarization application that works entirely offline.
+Users can create summaries in several ways:
 
-The app helps users understand long texts more easily and quickly, whether they are lessons, articles, or reports, by extracting the most important information and presenting it in a concise and clear way.
+- Paste Text: Copy and paste any text into the app.
+- Open Files: Select supported files, including TXT and PDF.
+- Use the Camera: Take a photo of a book page or a sheet of paper and convert its content into text.
 
-The app supports both Arabic and English, and protects user privacy because data processing takes place directly on the device, without the need for an external server or an internet connection.
+Features
 
-## Ways to Use the App
-
-Users can start summarizing in several ways:
-
-- **Paste Text:** Copy any text and paste it into the app.
-- **Open Files:** Select TXT, PDF, or other supported text files.
-- **Use the Camera:** Take a photo of a page from a book or a sheet of paper and convert its content into text that can be summarized.
-
-## Features
-
-- Summarize long texts in a simple and quick way.
-- Extract the key points from the content.
-- Provide a simple explanation that helps users understand the main idea.
+- Extract the key points from the original content.
+- Provide simple explanations to help users understand the main ideas.
 - Support both Arabic and English.
-- Work entirely offline.
-- Save previous summaries and access them easily.
-- Search within the summary history.
-- Support dark and light modes.
+- Work completely offline, without requiring an internet connection.
+- Save previous summaries for easy access.
+- Search through saved summaries.

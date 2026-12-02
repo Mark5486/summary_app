@@ -1,8 +1,8 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/core/localization/cubit/locale_cubit.dart';
 import 'package:besbasa/core/localization/cubit/locale_state.dart';
 import 'package:besbasa/core/services/local_storage_service.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockStorage extends Mock implements LocalStorageService {}
@@ -37,12 +37,11 @@ void main() {
     blocTest<LocaleCubit, LocaleState>(
       'toggle بيرجّع للعربي',
       build: () {
-        final cubit = LocaleCubit(storage);
-        cubit.emit(const LocaleState(languageCode: 'en'));
-        return cubit;
+        return LocaleCubit(storage)
+          ..emit(const LocaleState(languageCode: 'en'));
       },
       act: (cubit) => cubit.toggle(),
-      expect: () => [const LocaleState(languageCode: 'ar')],
+      expect: () => [const LocaleState()],
     );
 
     test('كود لغة غريب بيتتجاهل', () async {

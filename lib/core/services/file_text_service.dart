@@ -25,6 +25,10 @@ class FileLoadResult {
 
   final int wordCount;
 
+  final List<String> fileNames;
+
+  final int skippedFiles;
+
   const FileLoadResult({
     required this.text,
     required this.isPdf,
@@ -34,6 +38,31 @@ class FileLoadResult {
     this.pageLimitReached = false,
     this.charLimitReached = false,
     this.scanned = false,
+    this.fileNames = const [],
+    this.skippedFiles = 0,
+  });
+}
+
+class LoadedFilePart {
+  final String name;
+
+  final String text;
+
+  final bool isPdf;
+
+  final int wordCount;
+
+  final bool charLimitReached;
+
+  final bool pageLimitReached;
+
+  const LoadedFilePart({
+    required this.name,
+    required this.text,
+    required this.isPdf,
+    required this.wordCount,
+    this.charLimitReached = false,
+    this.pageLimitReached = false,
   });
 }
 
@@ -44,22 +73,119 @@ abstract class FileTextService {
 class FileTextServiceImpl implements FileTextService {
   const FileTextServiceImpl();
 
+  static const int maxPickedFiles = 10;
+
+  static const int maxTotalPickedBytes = 60 * 1024 * 1024;
+
   @override
   Future<FileLoadResult> pickAndReadFile() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['txt', 'text', 'md', 'log', 'csv', 'pdf'],
       withData: true,
+      allowMultiple: true,
     );
 
-    final file = result?.files.singleOrNull;
-    if (file == null) {
+    final files = result?.files ?? const <PlatformFile>[];
+    if (files.isEmpty) {
       throw const FilePickCancelledException();
     }
 
+    final picked = files.take(maxPickedFiles).toList();
+    var skipped = files.length - picked.length;
+
+    if (picked.length == 1) {
+      final single = await _loadSingle(picked.single);
+      return FileLoadResult(
+        text: single.text,
+        isPdf: single.isPdf,
+        wordCount: single.wordCount,
+        pdfBytes: single.pdfBytes,
+        pageCount: single.pageCount,
+        pageLimitReached: single.pageLimitReached,
+        charLimitReached: single.charLimitReached,
+        scanned: single.scanned,
+        fileNames: [picked.single.name],
+        skippedFiles: skipped,
+      );
+    }
+
+    final parts = <LoadedFilePart>[];
+    var budget = maxTotalPickedBytes;
+    for (final file in picked) {
+      final size = file.bytes?.length ?? 0;
+      if (size > budget) {
+        skipped++;
+        continue;
+      }
+      budget -= size;
+      final part = await _tryLoadPart(file);
+      if (part == null) {
+        skipped++;
+      } else {
+        parts.add(part);
+      }
+    }
+
+    if (parts.isEmpty) {
+      throw const InvalidFileException();
+    }
+    return combineFileParts(parts, skippedFiles: skipped);
+  }
+
+  @visibleForTesting
+  static FileLoadResult combineFileParts(
+    List<LoadedFilePart> parts, {
+    int skippedFiles = 0,
+  }) {
+    final buffer = StringBuffer();
+    var wordCount = 0;
+    var charLimitReached = false;
+    var pageLimitReached = false;
+    var allPdf = true;
+    for (final part in parts) {
+      if (buffer.isNotEmpty) buffer.writeln('\n');
+      buffer.write(part.text);
+      wordCount += part.wordCount;
+      charLimitReached = charLimitReached || part.charLimitReached;
+      pageLimitReached = pageLimitReached || part.pageLimitReached;
+      allPdf = allPdf && part.isPdf;
+    }
+    return FileLoadResult(
+      text: buffer.toString(),
+      isPdf: allPdf,
+      wordCount: wordCount,
+      charLimitReached: charLimitReached,
+      pageLimitReached: pageLimitReached,
+      fileNames: parts.map((part) => part.name).toList(),
+      skippedFiles: skippedFiles,
+    );
+  }
+
+  Future<LoadedFilePart?> _tryLoadPart(PlatformFile file) async {
+    try {
+      final loaded = await _loadSingle(file);
+      if (loaded.scanned || loaded.text.isEmpty) return null;
+      return LoadedFilePart(
+        name: file.name,
+        text: loaded.text,
+        isPdf: loaded.isPdf,
+        wordCount: loaded.wordCount,
+        charLimitReached: loaded.charLimitReached,
+        pageLimitReached: loaded.pageLimitReached,
+      );
+    } on BesbasaException {
+      return null;
+    }
+  }
+
+  Future<FileLoadResult> _loadSingle(PlatformFile file) async {
     final bytes = file.bytes;
     if (bytes == null || bytes.isEmpty) {
       throw const InvalidFileException();
+    }
+    if (bytes.length > PdfTextService.maxFileSizeBytes) {
+      throw const FileTooLargeException();
     }
 
     switch (FileTypeDetector.detect(bytes)) {
@@ -75,10 +201,6 @@ class FileTextServiceImpl implements FileTextService {
   }
 
   Future<FileLoadResult> _loadPdf(Uint8List bytes) async {
-    if (bytes.length > PdfTextService.maxFileSizeBytes) {
-      throw const FileTooLargeException();
-    }
-
     final extracted = await PdfTextService.extract(bytes);
     final scanned = PdfTextCleaner.looksEmpty(extracted.text);
 

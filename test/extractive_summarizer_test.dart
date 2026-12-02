@@ -1,9 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:besbasa/core/errors/exceptions.dart';
 import 'package:besbasa/core/summarizer/arabic_normalizer.dart';
 import 'package:besbasa/core/summarizer/extractive_summarizer.dart';
 import 'package:besbasa/core/summarizer/sentence_splitter.dart';
 import 'package:besbasa/core/summarizer/stopwords.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ArabicNormalizer', () {
@@ -56,7 +56,7 @@ void main() {
 
   group('SentenceSplitter', () {
     test('بيقسم على النقطة وعلامة الاستفهام العربية', () {
-      final text =
+      const text =
           'هذه جملة أولى طويلة بما يكفي لتتحسب جملة صحيحة هنا. وهذه جملة تانية '
           'طويلة أيضا بما يكفي للاحتساب الصحيح؟ وجملة ثالثة كذلك طويلة بما يكفي '
           'عشان تتحسب برضه هنا.';
@@ -65,7 +65,7 @@ void main() {
     });
 
     test('بيقسم على السطور الجديدة كذلك', () {
-      final text =
+      const text =
           'سطر أول طويل بما يكفي ليتم احتسابه جملة كاملة صحيحة\n'
           'وسطر تاني طويل برضه بما يكفي عشان يتحسب جملة تانية صحيحة';
       final sentences = SentenceSplitter.split(text);
@@ -78,7 +78,7 @@ void main() {
     });
 
     test('بيحافظ على ترتيب الجمل بالمؤشر', () {
-      final text =
+      const text =
           'الجملة الأولى هنا طويلة كفاية عشان تتحسب جملة صحيحة. '
           'والجملة التانية كذلك طويلة كفاية عشان تتحسب كمان جملة صحيحة.';
       final sentences = SentenceSplitter.split(text);
@@ -182,7 +182,10 @@ void main() {
       final result = ExtractiveSummarizer.summarize(englishText);
       expect(result.points, isNotEmpty);
       expect(result.keywords, isNotEmpty);
-      expect(result.keywords.contains('photosynthesis'), isTrue);
+      expect(
+        result.keywords.map((keyword) => keyword.toLowerCase()),
+        contains('photosynthesis'),
+      );
     });
 
     test('الشرح بيتكتب إنجليزي للنص الإنجليزي', () {
@@ -237,6 +240,49 @@ void main() {
           reason: 'Original text does not contain this point: "$p"',
         );
       }
+    });
+  });
+
+  group('ExtractiveSummarizer — شكل الكلمات المفتاحية', () {
+    test('الكلمة المفتاحية بترجع بشكلها الأصلي مش المطبّع', () {
+      const text =
+          'المدرسة نظام تعليمي منظم والمدرسة فيها فصول كثيرة ومدرسين كتير. '
+          'الطلاب بيحبوا المدرسة لما تكون منظمة ونظيفة وآمنة وهادية. '
+          'المدرسة بتعلم الأطفال القراءة والكتابة والحساب وكل العلوم كل يوم. '
+          'كل أسرة في مصر بتدور على مدرسة كويسة لأولادها عشان المستقبل.';
+      final result = ExtractiveSummarizer.summarize(text);
+      expect(result.keywords, contains('المدرسة'));
+      expect(result.keywords, isNot(contains('المدرسه')));
+    });
+
+    test('التكرار مش حساس لحالة الأحرف الإنجليزية', () {
+      const text =
+          'Photosynthesis converts light into chemical energy. '
+          'photosynthesis happens inside chloroplasts with chlorophyll. '
+          'Plants use photosynthesis to grow and store glucose for later. '
+          'Understanding photosynthesis helps farmers improve their crop yields.';
+      final result = ExtractiveSummarizer.summarize(text);
+      expect(result.keywords.first.toLowerCase(), 'photosynthesis');
+    });
+
+    test('الجمل المتكررة مش بتتحسب مرتين في النقاط', () {
+      const sentence =
+          'النيل أطول نهر في العالم ويمر عبر إحدى عشرة دولة أفريقية.';
+      const text =
+          '$sentence\n$sentence\n$sentence\n'
+          'السد العالي في أسوان يحمي مصر من الفيضانات ويخزن المياه للزراعة.';
+      final result = ExtractiveSummarizer.summarize(text);
+      expect(
+        result.points.where((point) => point.contains('النيل أطول نهر')).length,
+        1,
+      );
+    });
+
+    test('كلمة توقف بألف مقصورة بتتصاد قبل التطبيع وبعده', () {
+      expect(Stopwords.isStopword('إلى'), isTrue);
+      expect(Stopwords.isStopword('الي'), isTrue);
+      expect(Stopwords.isStopword('على'), isTrue);
+      expect(Stopwords.isStopword('علي'), isTrue);
     });
   });
 }

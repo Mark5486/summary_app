@@ -1,7 +1,7 @@
-import '../localization/app_strings.dart';
+import '../../l10n/gen/app_localizations.dart';
 import '../errors/failures.dart';
 
-String failureToMessage(Failure failure, AppStrings s) {
+String failureToMessage(Failure failure, AppLocalizations s) {
   switch (failure) {
     case InputTooShortFailure():
       return s.inputTooShort;

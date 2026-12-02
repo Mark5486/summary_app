@@ -1,74 +1,66 @@
-
 name: CI
 
 on:
   push:
-    branches: [main, master]
   pull_request:
-    branches: [main, master]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: flutter-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  analyze-and-test:
-    name: تحليل + اختبار + تغطية
+  quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.50.0
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
 
-      - name: تحميل الحزم
-        run: flutter pub get
-
-      - name: تحليل الكود
-        run: flutter analyze --no-fatal-infos
-
-      - name: الاختبارات مع تقرير التغطية
-        run: flutter test --coverage
-
-      - name: رفع تقرير التغطية
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage/lcov.info
-
-  build:
-    name: بناء APK + Web
-    needs: analyze-and-test
-    if: github.event_name == 'push'
+  build-android:
+    name: Build Android (Debug APK)
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+      - run: flutter config --jdk-dir="$JAVA_HOME"
+      - run: flutter pub get
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: besbasa-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
 
+  build-web:
+    name: Build Web (offline, no CDN)
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.50.0
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
-
-      - name: تحميل الحزم
-        run: flutter pub get
-
-      - name: بناء APK
-        run: flutter build apk --debug
-
-      - name: بناء نسخة الويب
-        run: flutter build web
-
-      - name: رفع الـ APK كناتج
-        uses: actions/upload-artifact@v4
-        with:
-          name: besbasa-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+      - run: flutter pub get
+      - run: flutter build web --release --no-web-resources-cdn

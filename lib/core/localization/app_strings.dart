@@ -11,7 +11,7 @@ class AppStrings {
 
   bool get isArabic => locale.languageCode == 'ar';
 
-  String get appName => isArabic ? 'ببساطة' : 'Besbasa';
+  String get appName => isArabic ? 'سامري اب' : 'Summary App';
   String get appTagline =>
       isArabic ? 'أي منهج… ببساطة شديدة' : 'Any material… made simple';
 

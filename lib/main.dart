@@ -61,8 +61,7 @@ class BesbasaApp extends StatelessWidget {
             builder: (context, localeState) {
               return BlocBuilder<AccessibilityCubit, AccessibilityState>(
                 builder: (context, access) => MaterialApp(
-                  onGenerateTitle: (context) =>
-                      AppLocalizations.of(context).appName,
+                  title: 'Summary App',
                   debugShowCheckedModeBanner: false,
 
                   scrollBehavior: const AppScrollBehavior(),

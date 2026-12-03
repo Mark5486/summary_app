@@ -44,7 +44,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('ببساطة'), findsOneWidget);
+      expect(find.text('سامري اب'), findsOneWidget);
       expect(find.text('أي منهج… ببساطة شديدة'), findsOneWidget);
 
       expect(find.text('لخّصه ببساطة'), findsOneWidget);

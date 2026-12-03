@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Besbasa'**
+  /// **'Summary App'**
   String get appName;
 
   /// No description provided for @appTagline.

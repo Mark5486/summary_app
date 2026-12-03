@@ -108,9 +108,9 @@ void main() {
       () => share.shareText(any(), subject: any(named: 'subject')),
     ).thenAnswer((_) async {});
 
-    await cubit.shareSummary('ملخص', subject: 'ببساطة');
+    await cubit.shareSummary('ملخص', subject: 'سامري اب');
 
-    verify(() => share.shareText('ملخص', subject: 'ببساطة')).called(1);
+    verify(() => share.shareText('ملخص', subject: 'سامري اب')).called(1);
     expect(cubit.state.notice, isNull);
   });
 

@@ -191,7 +191,7 @@ void main() {
       final cubit = await pump(tester);
       await tester.tap(find.byIcon(Icons.share_outlined));
       await tester.pump();
-      verify(() => cubit.shareSummary(any(), subject: 'ببساطة')).called(1);
+      verify(() => cubit.shareSummary(any(), subject: 'سامري اب')).called(1);
     });
 
     testWidgets('كروت المراجعة بتفتح دايالوج فيه الأسئلة', (tester) async {

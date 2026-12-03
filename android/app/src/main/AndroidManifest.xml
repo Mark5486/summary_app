@@ -21,7 +21,7 @@
     </queries>
 
     <application
-        android:label="ببساطة"
+        android:label="Summary App"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

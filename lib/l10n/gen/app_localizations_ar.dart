@@ -9,7 +9,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appName => 'ببساطة';
+  String get appName => 'سامري اب';
 
   @override
   String get appTagline => 'أي منهج… ببساطة شديدة';

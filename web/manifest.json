@@ -1,6 +1,6 @@
 {
-  "name": "ببساطة",
-  "short_name": "ببساطة",
+  "name": "Summary App",
+  "short_name": "Summary App",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0175C2",

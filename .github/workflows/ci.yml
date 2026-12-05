@@ -66,12 +66,6 @@ jobs:
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn
 
-  # NOTE for anyone editing this job: android-emulator-runner does NOT run `script`
-  # as one bash script. It splits it into one command per line and runs each line
-  # separately with `sh -c` (src/script-parser.ts, src/main.ts). So every line
-  # below is a complete, self-contained POSIX sh command: no `set -o pipefail`,
-  # no bash-isms, and no variables shared between lines. The action's own docs
-  # show multi-line scripts, but multi-line `if`/`while` blocks break here.
   android-emulator:
     name: Android emulator (API 34, launch)
     runs-on: ubuntu-latest
@@ -258,7 +252,7 @@ jobs:
 
   build-ios-simulator:
     name: Build iOS (Simulator)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -349,7 +343,7 @@ jobs:
   run-ios-simulator:
     name: Launch on iOS Simulator
     needs: build-ios-simulator
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - name: Download simulator app

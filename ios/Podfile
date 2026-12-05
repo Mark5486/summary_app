@@ -1,7 +1,7 @@
-# iOS 15 is the floor: image_picker_ios 0.8.13+16 and pdfium_flutter (used by
+# iOS 18 is the floor: image_picker_ios 0.8.13+16 and pdfium_flutter (used by
 # pdfrx) both declare a 15.0 minimum, so CocoaPods refuses to install the pods
 # while the app targets 12.0.
-platform :ios, '15.0'
+platform :ios, '18.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'

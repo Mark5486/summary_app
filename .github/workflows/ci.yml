@@ -252,7 +252,7 @@ jobs:
 
   build-ios-simulator:
     name: Build iOS (Simulator)
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -299,6 +299,30 @@ jobs:
             pod install --repo-update
           } 2>&1 | tee -a "$RUNNER_TEMP/sim.log"
 
+      - name: Report Vision OCR languages
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/visionlangs.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          if let languages = try? request.supportedRecognitionLanguages() {
+            print("accurate: " + languages.joined(separator: ", "))
+          } else {
+            print("accurate: unavailable")
+          }
+          if #available(macOS 13.0, *) {
+            if let languages = try? VNRecognizeTextRequest.supportedRecognitionLanguages(for: .accurate, revision: VNRecognizeTextRequestRevision3) {
+              print("revision3: " + languages.joined(separator: ", "))
+            }
+          }
+          SWIFT
+          {
+            echo "=== Vision text recognition languages on this runner ==="
+            swift "$RUNNER_TEMP/visionlangs.swift"
+          } 2>&1 | tee -a "$RUNNER_TEMP/sim.log" | sed 's/^/::notice::/'
+
       - name: Build for iOS Simulator
         run: |
           set -o pipefail
@@ -343,7 +367,7 @@ jobs:
   run-ios-simulator:
     name: Launch on iOS Simulator
     needs: build-ios-simulator
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     timeout-minutes: 25
     steps:
       - name: Download simulator app

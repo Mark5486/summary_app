@@ -15,8 +15,9 @@ Tesseract 4 adds a new neural net (LSTM) based OCR engine which is focused on li
   s.source_files = 'Classes/**/*'
   s.public_header_files = 'Classes/**/*.h'
   s.dependency 'Flutter'
-  s.dependency 'SwiftyTesseract'
-  # s.ios.deployment_target = '12.0'
+  # SwiftyTesseract removed: its prebuilt libraries carry no arm64
+  # simulator slice. The iOS implementation now uses Vision.
+  s.ios.deployment_target = '18.0'
   # s.swift_version = '4.2'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   # s.pod_target_xcconfig = { 'SWIFT_VERSION' => '4.2' }

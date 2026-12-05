@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: flutter-ci-${{ github.ref }}
@@ -64,3 +65,380 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn
+
+  # NOTE for anyone editing this job: android-emulator-runner does NOT run `script`
+  # as one bash script. It splits it into one command per line and runs each line
+  # separately with `sh -c` (src/script-parser.ts, src/main.ts). So every line
+  # below is a complete, self-contained POSIX sh command: no `set -o pipefail`,
+  # no bash-isms, and no variables shared between lines. The action's own docs
+  # show multi-line scripts, but multi-line `if`/`while` blocks break here.
+  android-emulator:
+    name: Android emulator (API 34, launch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Point Flutter to JDK 21
+        run: flutter config --jdk-dir="$JAVA_HOME"
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Boot emulator, install and launch the app
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            echo "=== emulator launch check ===" >> /tmp/emulator.log
+            test -f build/app/outputs/flutter-apk/app-debug.apk || { echo "::error::debug APK was not produced"; exit 1; }
+            adb wait-for-device || { echo "::error::adb never saw the device"; exit 1; }
+            boot=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); sdk=$(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'); echo "::notice::boot_completed=${boot:-none} sdk=${sdk:-none}"; printf 'boot_completed=%s sdk=%s\n' "$boot" "$sdk" >> /tmp/emulator.log; test "$boot" = "1" || { echo "::error::emulator did not finish booting (sys.boot_completed=$boot)"; exit 1; }
+            out=$(adb install -r -t build/app/outputs/flutter-apk/app-debug.apk 2>&1); printf '%s\n' "$out"; printf '=== adb install -r -t ===\n%s\n' "$out" >> /tmp/emulator.log; case "$out" in *Success*) echo "::notice::debug APK installed" ;; *) echo "::error::adb install did not report Success"; exit 1 ;; esac
+            adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; adb shell wm dismiss-keyguard >/dev/null 2>&1; echo "::notice::screen woken and keyguard dismissed before launch"
+            out=$(adb shell am start -W -n com.besbasa.besbasa/.MainActivity 2>&1); printf '%s\n' "$out"; printf '=== am start -W ===\n%s\n' "$out" >> /tmp/emulator.log; status=$(printf '%s\n' "$out" | grep -m1 -E 'Status:' | tr -d '\r'); echo "::notice::am start status=${status:-none} (informational: a headless swiftshader emulator often reports timeout even when the app is up)"
+            i=0; pid=""; while [ "$i" -lt 45 ] && [ -z "$pid" ]; do pid=$(adb shell pidof com.besbasa.besbasa 2>/dev/null | tr -d '\r'); i=$((i+1)); [ -n "$pid" ] || sleep 2; done; echo "::notice::pidof=${pid:-none} after $i polls"; printf 'pidof=%s\n' "$pid" >> /tmp/emulator.log; test -n "$pid" || { echo "::error::com.besbasa.besbasa is not running about 90s after launch"; exit 1; }
+            i=0; seen=""; while [ "$i" -lt 20 ] && [ -z "$seen" ]; do resumed=$(adb shell dumpsys activity activities 2>/dev/null | grep -i -m 1 "ResumedActivity"); focus=$(adb shell dumpsys window 2>/dev/null | grep -m 1 -i "mCurrentFocus"); case "$resumed$focus" in *com.besbasa.besbasa*) seen=yes ;; *) i=$((i+1)); sleep 2 ;; esac; done; echo "::notice::resumed=${resumed:-none}"; echo "::notice::focus=${focus:-none}"; printf 'resumed=%s\nfocus=%s\n' "$resumed" "$focus" >> /tmp/emulator.log; test -n "$seen" || { echo "::error::com.besbasa.besbasa never became the resumed activity or the focused window within about 60s"; exit 1; }
+            crash=$(adb logcat -d -b crash -t 200 2>/dev/null | grep -F com.besbasa.besbasa); if [ -n "$crash" ]; then printf '%s\n' "$crash" >> /tmp/emulator.log; echo "::error::crash for com.besbasa.besbasa in the Android crash buffer"; exit 1; fi; echo "::notice::no crash for the app in the crash buffer"
+            echo "::notice::emulator launch check passed"
+
+      - name: Publish emulator log as annotations
+        if: failure()
+        run: |
+          log=/tmp/emulator.log
+          if [ ! -f "$log" ]; then
+            echo "::error::no emulator log was captured"
+            exit 0
+          fi
+          echo "=== last 40 lines of the emulator log ==="
+          tail -40 "$log" | tr -d '\r' | while IFS= read -r line; do echo "::notice::${line:0:400}"; done
+          echo "=== error-ish lines ==="
+          grep -n -i -E "error|fatal|failed|failure|INSTALL_|not started|exception|denied|refused" "$log" \
+            | tail -20 \
+            | tr -d '\r' \
+            | while IFS= read -r line; do echo "::error::${line:0:800}"; done
+          exit 0
+
+      - name: Collect logcat
+        if: failure()
+        run: |
+          timeout 30 adb logcat -d > "$RUNNER_TEMP/logcat.txt" 2>/dev/null || true
+          timeout 10 adb devices >> "$RUNNER_TEMP/logcat.txt" 2>&1 || true
+          tail -120 "$RUNNER_TEMP/logcat.txt" 2>/dev/null || true
+
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: besbasa-android-emulator-diagnostics
+          path: |
+            /tmp/emulator.log
+            ${{ runner.temp }}/logcat.txt
+          if-no-files-found: ignore
+
+  build-ios:
+    name: Build iOS (no codesign)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Use CocoaPods (disable Swift Package Manager)
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter config --no-enable-swift-package-manager ==="
+            flutter config --no-enable-swift-package-manager
+            flutter config --list | grep -i "swift-package" || true
+            echo "::notice::spm=$(flutter config --list | grep -i 'swift-package' | tr -s ' ')"
+          } 2>&1 | tee -a "$RUNNER_TEMP/ios.log"
+
+      - name: Flutter doctor
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter doctor ==="
+            xcodebuild -version || true
+            pod --version || true
+            flutter --version || true
+            flutter doctor -v || true
+            echo "::notice::xcode=$(xcodebuild -version 2>/dev/null | head -1)"
+            echo "::notice::cocoapods=$(pod --version 2>/dev/null | head -1)"
+            echo "::notice::flutter=$(flutter --version 2>/dev/null | head -1)"
+          } 2>&1 | tee -a "$RUNNER_TEMP/ios.log"
+
+      - name: Install dependencies
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter pub get ==="
+            flutter pub get
+          } 2>&1 | tee -a "$RUNNER_TEMP/ios.log"
+
+      - name: Generate localizations
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter gen-l10n ==="
+            flutter gen-l10n
+          } 2>&1 | tee -a "$RUNNER_TEMP/ios.log"
+
+      - name: CocoaPods install
+        working-directory: ios
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: pod install ==="
+            pod install --repo-update
+          } 2>&1 | tee -a "$RUNNER_TEMP/ios.log"
+
+      - name: Build iOS (no codesign)
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter build ios ==="
+            flutter build ios --release --no-codesign
+          } 2>&1 | tee -a "$RUNNER_TEMP/ios.log"
+
+      - name: Publish failure lines as annotations
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/ios.log"
+          if [ ! -f "$log" ]; then
+            echo "::error::no captured log was written"
+            exit 0
+          fi
+          grep -n -i -E "error|fatal|failed|not found|no such module|BUILD FAILED|Could not|✗" "$log" \
+            | tail -14 \
+            | tr -d '\r' \
+            | while IFS= read -r line; do echo "::error::${line:0:800}"; done
+          exit 0
+
+  build-ios-simulator:
+    name: Build iOS (Simulator)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Use CocoaPods (disable Swift Package Manager)
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter config --no-enable-swift-package-manager ==="
+            flutter config --no-enable-swift-package-manager
+            flutter config --list | grep -i "swift-package" || true
+          } 2>&1 | tee -a "$RUNNER_TEMP/sim.log"
+
+      - name: Install dependencies
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter pub get ==="
+            flutter pub get
+          } 2>&1 | tee -a "$RUNNER_TEMP/sim.log"
+
+      - name: Generate localizations
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter gen-l10n ==="
+            flutter gen-l10n
+          } 2>&1 | tee -a "$RUNNER_TEMP/sim.log"
+
+      - name: CocoaPods install
+        working-directory: ios
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: pod install ==="
+            pod install --repo-update
+          } 2>&1 | tee -a "$RUNNER_TEMP/sim.log"
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          {
+            echo "=== stage: flutter build ios --simulator ==="
+            flutter build ios --simulator --debug
+          } 2>&1 | tee -a "$RUNNER_TEMP/sim.log"
+
+      - name: Package simulator app
+        run: |
+          set -o pipefail
+          app="build/ios/iphonesimulator/Runner.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::expected $app was not produced"
+            exit 1
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Runner-sim.zip"
+          ls -lh "$RUNNER_TEMP/Runner-sim.zip"
+          echo "::notice::simulator build packaged ($(du -h "$RUNNER_TEMP/Runner-sim.zip" | cut -f1))"
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: besbasa-ios-simulator-app
+          path: ${{ runner.temp }}/Runner-sim.zip
+          if-no-files-found: error
+
+      - name: Publish failure lines as annotations
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/sim.log"
+          if [ ! -f "$log" ]; then
+            echo "::error::no captured log was written"
+            exit 0
+          fi
+          grep -n -i -E "error|fatal|failed|not found|no such module|BUILD FAILED|Could not|✗" "$log" \
+            | tail -14 \
+            | tr -d '\r' \
+            | while IFS= read -r line; do echo "::error::${line:0:800}"; done
+          exit 0
+
+  run-ios-simulator:
+    name: Launch on iOS Simulator
+    needs: build-ios-simulator
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download simulator app
+        uses: actions/download-artifact@v4
+        with:
+          name: besbasa-ios-simulator-app
+          path: ${{ runner.temp }}/simapp
+
+      - name: Unpack simulator app
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/simapp"
+          ditto -x -k Runner-sim.zip .
+          if [ ! -d Runner.app ]; then
+            echo "::error::Runner.app missing after unpack"
+            ls -la
+            exit 1
+          fi
+          echo "::notice::unpacked $(du -sh Runner.app | cut -f1)"
+
+      - name: Boot simulator, install, launch, assert still running
+        run: |
+          set -o pipefail
+          app="$RUNNER_TEMP/simapp/Runner.app"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          echo "::notice::bundle id = $bundle_id"
+          echo "BUNDLE_ID=$bundle_id" >> "$GITHUB_ENV"
+
+          device=$(python3 - <<'PY'
+          import json, subprocess
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          pick = ""
+          for runtime in sorted(data.get("devices", {})):
+              if "iOS" not in runtime:
+                  continue
+              for dev in data["devices"][runtime]:
+                  if dev.get("isAvailable") and dev.get("name", "").startswith("iPhone"):
+                      pick = dev["udid"]
+                      break
+              if pick:
+                  break
+          print(pick)
+          PY
+          )
+
+          if [ -z "$device" ]; then
+            echo "::error::this runner has no available iPhone simulator runtime"
+            xcrun simctl list runtimes || true
+            exit 1
+          fi
+          echo "::notice::simulator = $device"
+          echo "SIM_UDID=$device" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep -F "$device" || true
+
+          xcrun simctl boot "$device" 2>/dev/null || true
+          xcrun simctl bootstatus "$device" -b
+
+          xcrun simctl install "$device" "$app"
+
+          launch_out=$(xcrun simctl launch "$device" "$bundle_id" || true)
+          echo "::notice::launch = $launch_out"
+          pid=$(printf '%s' "$launch_out" | awk -F': ' '{print $2}' | tr -d ' ')
+          if [ -z "$pid" ]; then
+            echo "::error::simctl launch did not report a pid"
+            exit 1
+          fi
+
+          sleep 20
+
+          entries=$(xcrun simctl spawn "$device" launchctl list 2>/dev/null || true)
+          case "$entries" in
+            *"$bundle_id"*) echo "::notice::app is still running 20s after launch (pid $pid)" ;;
+            *)
+              echo "::error::app exited within 20s of launch (pid $pid)"
+              exit 1
+              ;;
+          esac
+
+      - name: Simulator diagnostics
+        if: failure()
+        run: |
+          echo "=== launchctl entries for the app ==="
+          if [ -n "${SIM_UDID:-}" ]; then
+            xcrun simctl spawn "$SIM_UDID" launchctl list | grep -i -F "${BUNDLE_ID:-Runner}" || true
+            xcrun simctl list devices available | head -20 || true
+          fi
+          echo "=== recent crash reports ==="
+          find "$HOME/Library/Logs/DiagnosticReports" -name 'Runner*' -mmin -30 2>/dev/null | tail -3 | while IFS= read -r f; do
+            echo "::error::crash report $(basename "$f")"
+            grep -m 6 -E 'Exception|Termination|Reason' "$f" 2>/dev/null | while IFS= read -r l; do echo "::error::${l:0:400}"; done
+          done
+          exit 0

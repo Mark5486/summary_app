@@ -17,6 +17,9 @@ class SummaryExportServiceImpl implements SummaryExportService {
       fileName: fileName,
       bytes: Uint8List.fromList(utf8.encode(text)),
     );
+
+    if (kIsWeb) return true;
+
     return path == null ? null : true;
   }
 }

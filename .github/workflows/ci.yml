@@ -350,6 +350,50 @@ jobs:
           path: ${{ runner.temp }}/Runner-sim.zip
           if-no-files-found: error
 
+      - name: Arabic OCR integration test (iOS simulator)
+        run: |
+          set -o pipefail
+          device=$(python3 - <<'PY'
+          import json, subprocess
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          pick = ""
+          for runtime in sorted(data.get("devices", {})):
+              if "iOS" not in runtime:
+                  continue
+              for dev in data["devices"][runtime]:
+                  if dev.get("isAvailable") and dev.get("name", "").startswith("iPhone"):
+                      pick = dev["udid"]
+                      break
+              if pick:
+                  break
+          print(pick)
+          PY
+          )
+          if [ -z "$device" ]; then
+            echo "::error::no iPhone simulator runtime is available on this runner"
+            exit 1
+          fi
+          echo "::notice::Arabic OCR test simulator = $device"
+          xcrun simctl boot "$device" 2>/dev/null || true
+          xcrun simctl bootstatus "$device" -b
+
+          set +e
+          flutter test integration_test/ocr_arabic_test.dart -d "$device" > "$RUNNER_TEMP/ocr_it.log" 2>&1
+          status=$?
+          set -e
+
+          echo "--- integration test output (tail) ---"
+          tail -40 "$RUNNER_TEMP/ocr_it.log" || true
+          grep -F "OCR_RESULT:" "$RUNNER_TEMP/ocr_it.log" | tail -2 | sed 's/^/::notice::/' || true
+          grep -F "OCR_WORDS:" "$RUNNER_TEMP/ocr_it.log" | tail -2 | sed 's/^/::notice::/' || true
+
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Arabic OCR integration test failed (exit $status)"
+            grep -i -E "Expected:|Actual:|no text|no Arabic|Exception|error:" "$RUNNER_TEMP/ocr_it.log" | tail -10 | sed 's/^/::error::/' || true
+            exit "$status"
+          fi
+          echo "::notice::Arabic OCR integration test passed"
+
       - name: Publish failure lines as annotations
         if: failure()
         run: |

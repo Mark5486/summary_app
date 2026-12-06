@@ -8,6 +8,7 @@
 // Generated with Noto Sans Arabic, black on white, two lines:
 //   مرحبا بكم
 //   اللغة العربية
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -333,15 +334,19 @@ void main() {
     await file.writeAsBytes(bytes, flush: true);
 
     const channel = MethodChannel('flutter_tesseract_ocr');
-    final raw = await channel.invokeMethod<String>(
-      'extractText',
-      <String, dynamic>{
-        'imagePath': file.path,
-        'tessData': dir.path,
-        'language': 'ara',
-        'args': <String, String>{'psm': '6'},
-      },
-    );
+    final raw = await channel
+        .invokeMethod<String>('extractText', <String, dynamic>{
+          'imagePath': file.path,
+          'tessData': dir.path,
+          'language': 'ara',
+          'args': <String, String>{'psm': '6'},
+        })
+        .timeout(
+          const Duration(seconds: 150),
+          onTimeout: () => throw TimeoutException(
+            'extractText did not answer within 150s: the platform channel hung',
+          ),
+        );
 
     final text = (raw ?? '').trim();
     // ignore: avoid_print

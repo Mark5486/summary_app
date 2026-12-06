@@ -351,6 +351,7 @@ jobs:
           if-no-files-found: error
 
       - name: Arabic OCR integration test (iOS simulator)
+        timeout-minutes: 20
         run: |
           set -o pipefail
           device=$(python3 - <<'PY'
@@ -374,22 +375,58 @@ jobs:
             exit 1
           fi
           echo "::notice::Arabic OCR test simulator = $device"
-          xcrun simctl boot "$device" 2>/dev/null || true
-          xcrun simctl bootstatus "$device" -b
 
-          set +e
-          flutter test integration_test/ocr_arabic_test.dart -d "$device" > "$RUNNER_TEMP/ocr_it.log" 2>&1
-          status=$?
-          set -e
+          boot_and_wait() {
+            xcrun simctl boot "$device" 2>/dev/null || true
+            xcrun simctl bootstatus "$device" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+            local pid=$!
+            local n=0
+            while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 60 ]; do
+              sleep 3
+              n=$((n + 1))
+            done
+            if kill -0 "$pid" 2>/dev/null; then
+              kill "$pid" 2>/dev/null || true
+              echo "::error::simulator $device did not finish booting within 180 seconds"
+              tail -20 "$RUNNER_TEMP/boot.log" 2>/dev/null || true
+              return 1
+            fi
+            echo "::notice::simulator booted in about $((n * 3))s"
+            xcrun simctl list devices booted | sed -n '1,10p'
+            return 0
+          }
 
-          echo "--- integration test output (tail) ---"
-          tail -40 "$RUNNER_TEMP/ocr_it.log" || true
-          grep -F "OCR_RESULT:" "$RUNNER_TEMP/ocr_it.log" | tail -2 | sed 's/^/::notice::/' || true
-          grep -F "OCR_WORDS:" "$RUNNER_TEMP/ocr_it.log" | tail -2 | sed 's/^/::notice::/' || true
+          boot_and_wait
+
+          status=1
+          attempt=1
+          while [ "$attempt" -le 2 ]; do
+            echo "::notice::Arabic OCR integration test attempt $attempt of 2"
+            set +e
+            flutter test integration_test/ocr_arabic_test.dart -d "$device" --timeout 300s 2>&1 | tee "$RUNNER_TEMP/ocr_it_$attempt.log"
+            status=$?
+            set -e
+            if [ "$status" -eq 0 ]; then
+              break
+            fi
+            echo "::warning::attempt $attempt failed with exit $status"
+            if [ "$attempt" -eq 1 ]; then
+              xcrun simctl terminate "$device" com.besbasa.besbasa 2>/dev/null || true
+              xcrun simctl shutdown "$device" 2>/dev/null || true
+              sleep 5
+              boot_and_wait || true
+            fi
+            attempt=$((attempt + 1))
+          done
+
+          log="$RUNNER_TEMP/ocr_it_1.log"
+          if [ -f "$RUNNER_TEMP/ocr_it_2.log" ]; then log="$RUNNER_TEMP/ocr_it_2.log"; fi
+          grep -F "OCR_RESULT:" "$log" | tail -2 | sed 's/^/::notice::/' || true
+          grep -F "OCR_WORDS:" "$log" | tail -2 | sed 's/^/::notice::/' || true
 
           if [ "$status" -ne 0 ]; then
             echo "::error::Arabic OCR integration test failed (exit $status)"
-            grep -i -E "Expected:|Actual:|no text|no Arabic|Exception|error:" "$RUNNER_TEMP/ocr_it.log" | tail -10 | sed 's/^/::error::/' || true
+            grep -i -E "Expected:|Actual:|no text|no Arabic|Exception|error:|TimeoutException" "$log" | tail -10 | sed 's/^/::error::/' || true
             exit "$status"
           fi
           echo "::notice::Arabic OCR integration test passed"

@@ -28,7 +28,7 @@ abstract final class LightTheme {
         backgroundColor: primary,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(
-          vertical: 14,
+          vertical: AppSizes.gap14,
           horizontal: AppSizes.paddingLarge,
         ),
         shape: RoundedRectangleBorder(
@@ -89,7 +89,7 @@ abstract final class DarkTheme {
         backgroundColor: primary,
         foregroundColor: const Color(0xFF10201B),
         padding: const EdgeInsets.symmetric(
-          vertical: 14,
+          vertical: AppSizes.gap14,
           horizontal: AppSizes.paddingLarge,
         ),
         shape: RoundedRectangleBorder(
@@ -172,7 +172,7 @@ abstract final class ContrastTheme {
           backgroundColor: foreground,
           foregroundColor: background,
           padding: const EdgeInsets.symmetric(
-            vertical: 14,
+            vertical: AppSizes.gap14,
             horizontal: AppSizes.paddingLarge,
           ),
         ),

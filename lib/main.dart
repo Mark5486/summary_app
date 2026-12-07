@@ -1,21 +1,27 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/accessibility/accessibility_cubit.dart';
 import 'core/accessibility/accessibility_state.dart';
 import 'core/constants/app_routes.dart';
+import 'core/di/service_locator.dart';
 import 'core/localization/cubit/locale_cubit.dart';
 import 'core/localization/cubit/locale_state.dart';
 import 'core/routes/app_router.dart';
+import 'core/services/bloc_observer.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/cubit/theme_cubit.dart';
 import 'core/theme/cubit/theme_state.dart';
-import 'core/utils/service_locator.dart';
 import 'core/widgets/app_scroll_behavior.dart';
 import 'l10n/gen/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (kDebugMode) {
+    Bloc.observer = const AppBlocObserver();
+  }
 
   await setupServiceLocator();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/text_safety.dart';
 import '../../../../l10n/gen/app_localizations.dart';
@@ -56,10 +57,18 @@ class _HistoryCardState extends State<HistoryCard> {
         : entry.originalText.trim();
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSizes.gap12),
       child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        tilePadding: const EdgeInsets.symmetric(
+          horizontal: AppSizes.paddingMedium,
+          vertical: AppSizes.paddingExtraSmall,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(
+          AppSizes.paddingMedium,
+          0,
+          AppSizes.paddingMedium,
+          AppSizes.paddingMedium,
+        ),
         leading: IconButton(
           tooltip: entry.pinned ? s.unpin : s.pin,
           onPressed: widget.onTogglePin,
@@ -72,7 +81,7 @@ class _HistoryCardState extends State<HistoryCard> {
           style: AppTextStyles.title(context).copyWith(fontSize: 15),
         ),
         subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.only(top: AppSizes.paddingExtraSmall),
           child: Text(
             '${_formatDate(context, entry.createdAtMs)}'
             ' • ${entry.summaryWordCount}/${entry.originalWordCount} ${s.words}',
@@ -84,10 +93,10 @@ class _HistoryCardState extends State<HistoryCard> {
             alignment: AlignmentDirectional.centerStart,
             child: Text(s.pointsTitle, style: AppTextStyles.title(context)),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSizes.paddingSmall),
           for (var i = 0; i < entry.points.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: AppSizes.paddingSmall),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -97,7 +106,7 @@ class _HistoryCardState extends State<HistoryCard> {
                       context,
                     ).copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSizes.gap6),
                   Expanded(
                     child: SelectableText(
                       entry.points[i],
@@ -107,7 +116,7 @@ class _HistoryCardState extends State<HistoryCard> {
                 ],
               ),
             ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSizes.paddingExtraSmall),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text(
@@ -115,12 +124,12 @@ class _HistoryCardState extends State<HistoryCard> {
               style: AppTextStyles.title(context),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSizes.paddingSmall),
           SelectableText(entry.explanation, style: AppTextStyles.body(context)),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSizes.paddingSmall),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: AppSizes.paddingSmall,
+            runSpacing: AppSizes.paddingExtraSmall,
             children: [
               for (final tag in entry.tags)
                 InputChip(
@@ -140,20 +149,23 @@ class _HistoryCardState extends State<HistoryCard> {
               decoration: InputDecoration(
                 hintText: s.addTagHint,
                 isDense: true,
-                prefixIcon: const Icon(Icons.sell_outlined, size: 18),
+                prefixIcon: const Icon(
+                  Icons.sell_outlined,
+                  size: AppSizes.iconSmall,
+                ),
                 suffixIcon: IconButton(
                   tooltip: s.addTag,
                   onPressed: _submitTag,
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const Icon(Icons.add, size: AppSizes.iconSmall),
                 ),
               ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSizes.paddingSmall),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton.icon(
               onPressed: widget.onDelete,
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const Icon(Icons.delete_outline, size: AppSizes.iconSmall),
               label: Text(s.delete),
             ),
           ),

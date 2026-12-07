@@ -10,6 +10,7 @@ import '../../../../core/services/platform_info.dart';
 import '../../../../core/summarizer/extractive_summarizer.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../cubit/summarize_cubit.dart';
@@ -17,6 +18,8 @@ import '../cubit/summarize_state.dart';
 import '../pages/capture_page.dart';
 import '../widgets/file_info_card.dart';
 import '../widgets/summary_result_section.dart';
+
+part 'widgets/summarize_bar.dart';
 
 class SummarizeView extends StatefulWidget {
   const SummarizeView({super.key});
@@ -269,115 +272,112 @@ class _SummarizeViewState extends State<SummarizeView> {
   }) {
     final cubit = context.read<SummarizeCubit>();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSizes.paddingMedium),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (state.previewText != null)
-              SelectableText(
-                state.previewText!,
-                style: AppTextStyles.body(context),
-              )
-            else
-              TextField(
-                controller: _inputController,
-                onChanged: cubit.setInput,
-                minLines: 6,
-                maxLines: 12,
-                maxLength: SummarizeCubit.maxInputChars,
-                decoration: InputDecoration(
-                  hintText: strings.inputHint,
-                  border: InputBorder.none,
-                  counterText: '',
-                ),
-                style: AppTextStyles.body(context),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state.previewText != null)
+            SelectableText(
+              state.previewText!,
+              style: AppTextStyles.body(context),
+            )
+          else
+            TextField(
+              controller: _inputController,
+              onChanged: cubit.setInput,
+              minLines: 6,
+              maxLines: 12,
+              maxLength: SummarizeCubit.maxInputChars,
+              decoration: InputDecoration(
+                hintText: strings.inputHint,
+                border: InputBorder.none,
+                counterText: '',
               ),
-            const SizedBox(height: AppSizes.paddingSmall),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                strings.lengthLabel,
-                style: AppTextStyles.hint(context),
+              style: AppTextStyles.body(context),
+            ),
+          const SizedBox(height: AppSizes.paddingSmall),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              strings.lengthLabel,
+              style: AppTextStyles.hint(context),
+            ),
+          ),
+          const SizedBox(height: AppSizes.paddingSmall),
+          SegmentedButton<SummaryLength>(
+            segments: [
+              ButtonSegment(
+                value: SummaryLength.short,
+                label: Text(strings.lengthShort),
               ),
-            ),
-            const SizedBox(height: AppSizes.paddingSmall),
-            SegmentedButton<SummaryLength>(
-              segments: [
-                ButtonSegment(
-                  value: SummaryLength.short,
-                  label: Text(strings.lengthShort),
-                ),
-                ButtonSegment(
-                  value: SummaryLength.medium,
-                  label: Text(strings.lengthMedium),
-                ),
-                ButtonSegment(
-                  value: SummaryLength.detailed,
-                  label: Text(strings.lengthDetailed),
-                ),
-              ],
-              showSelectedIcon: false,
-              selected: {state.summaryLength},
-              onSelectionChanged: busy
-                  ? null
-                  : (selection) => context
-                        .read<SummarizeCubit>()
-                        .setSummaryLength(selection.first),
-            ),
-            const SizedBox(height: AppSizes.paddingSmall),
-            Wrap(
-              spacing: AppSizes.paddingSmall,
-              runSpacing: AppSizes.paddingSmall,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: busy ? null : cubit.loadFromFile,
-                  icon: const Icon(Icons.folder_open_outlined),
-                  label: Text(strings.openFile),
-                ),
-                OutlinedButton.icon(
-                  onPressed: busy ? null : cubit.pickAndRecognizeImage,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(strings.pickImage),
-                ),
-                if (!isDesktop)
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : _openCamera,
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: Text(strings.camera),
-                  ),
-              ],
-            ),
-            if (state.fileInfo != null) ...[
-              const SizedBox(height: AppSizes.paddingSmall),
-              FileInfoCard(
-                info: state.fileInfo!,
-                previewing: state.previewText != null,
-                ocrProgress: state.ocrProgress,
-                onRunOcr: state.fileInfo!.scanned && !state.extracting
-                    ? cubit.ocrScannedPdf
-                    : null,
+              ButtonSegment(
+                value: SummaryLength.medium,
+                label: Text(strings.lengthMedium),
+              ),
+              ButtonSegment(
+                value: SummaryLength.detailed,
+                label: Text(strings.lengthDetailed),
               ),
             ],
-            const SizedBox(height: AppSizes.paddingSmall),
-            Row(
-              children: [
-                if (state.inputText.isNotEmpty)
-                  TextButton.icon(
-                    onPressed: busy ? null : cubit.clearInput,
-                    icon: const Icon(Icons.clear_all, size: 18),
-                    label: Text(strings.clearButton),
-                  ),
-                const Spacer(),
-                Text(
-                  '$wordCount ${strings.words}',
-                  style: AppTextStyles.hint(context),
+            showSelectedIcon: false,
+            selected: {state.summaryLength},
+            onSelectionChanged: busy
+                ? null
+                : (selection) => context
+                      .read<SummarizeCubit>()
+                      .setSummaryLength(selection.first),
+          ),
+          const SizedBox(height: AppSizes.paddingSmall),
+          Wrap(
+            spacing: AppSizes.paddingSmall,
+            runSpacing: AppSizes.paddingSmall,
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy ? null : cubit.loadFromFile,
+                icon: const Icon(Icons.folder_open_outlined),
+                label: Text(strings.openFile),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : cubit.pickAndRecognizeImage,
+                icon: const Icon(Icons.image_outlined),
+                label: Text(strings.pickImage),
+              ),
+              if (!isDesktop)
+                OutlinedButton.icon(
+                  onPressed: busy ? null : _openCamera,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: Text(strings.camera),
                 ),
-              ],
+            ],
+          ),
+          if (state.fileInfo != null) ...[
+            const SizedBox(height: AppSizes.paddingSmall),
+            FileInfoCard(
+              info: state.fileInfo!,
+              previewing: state.previewText != null,
+              ocrProgress: state.ocrProgress,
+              onRunOcr: state.fileInfo!.scanned && !state.extracting
+                  ? cubit.ocrScannedPdf
+                  : null,
             ),
           ],
-        ),
+          const SizedBox(height: AppSizes.paddingSmall),
+          Row(
+            children: [
+              if (state.inputText.isNotEmpty)
+                TextButton.icon(
+                  onPressed: busy ? null : cubit.clearInput,
+                  icon: const Icon(Icons.clear_all, size: AppSizes.iconSmall),
+                  label: Text(strings.clearButton),
+                ),
+              const Spacer(),
+              Text(
+                '$wordCount ${strings.words}',
+                style: AppTextStyles.hint(context),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -399,77 +399,5 @@ class _SummarizeViewState extends State<SummarizeView> {
       if (word.trim().isNotEmpty) count++;
     }
     return count;
-  }
-}
-
-class _SummarizeBar extends StatelessWidget {
-  final bool busy;
-  final bool loading;
-  final bool extracting;
-  final String extractingLabel;
-  final String label;
-  final VoidCallback onSummarize;
-
-  const _SummarizeBar({
-    required this.busy,
-    required this.loading,
-    required this.extracting,
-    required this.extractingLabel,
-    required this.label,
-    required this.onSummarize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
-    final outline = Theme.of(context).colorScheme.outlineVariant;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: surface,
-        border: Border(top: BorderSide(color: outline.withValues(alpha: 0.5))),
-      ),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(
-          AppSizes.paddingMedium,
-          AppSizes.paddingSmall,
-          AppSizes.paddingMedium,
-          AppSizes.paddingSmall,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (extracting) ...[
-              LinearProgressIndicator(
-                minHeight: 3,
-                semanticsLabel: extractingLabel,
-              ),
-              const SizedBox(height: AppSizes.paddingSmall),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: busy ? null : onSummarize,
-                icon: loading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome_outlined),
-                label: Text(
-                  extracting ? '\u2026' : label,
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontFamilyFallback: ['NotoSansArabic'],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

@@ -1,8 +1,8 @@
 import 'package:besbasa/core/accessibility/accessibility_cubit.dart';
+import 'package:besbasa/core/di/service_locator.dart';
 import 'package:besbasa/core/localization/cubit/locale_cubit.dart';
 import 'package:besbasa/core/services/local_storage_service.dart';
 import 'package:besbasa/core/theme/cubit/theme_cubit.dart';
-import 'package:besbasa/core/utils/service_locator.dart';
 import 'package:besbasa/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/utils/service_locator.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../history/presentation/cubit/history_cubit.dart';

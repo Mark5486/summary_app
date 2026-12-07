@@ -113,7 +113,7 @@ class _CapturePageState extends State<CapturePage> {
                     const Icon(
                       Icons.no_photography_outlined,
                       color: Colors.white70,
-                      size: 48,
+                      size: AppSizes.iconLarge,
                     ),
                     const SizedBox(height: AppSizes.paddingMedium),
                     Text(

@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/accessibility/accessibility_cubit.dart';
 import '../../../../core/accessibility/accessibility_state.dart';
+import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/localization/cubit/locale_cubit.dart';
 import '../../../../core/localization/cubit/locale_state.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/cubit/theme_cubit.dart';
 import '../../../../core/theme/cubit/theme_state.dart';
+import '../../../../core/widgets/app_switch_tile.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 
@@ -21,7 +23,7 @@ class SettingsView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.settingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSizes.paddingMedium),
         children: [
           ResponsiveCenter(
             maxWidth: 560,
@@ -32,12 +34,9 @@ class SettingsView extends StatelessWidget {
                 BlocBuilder<ThemeCubit, ThemeState>(
                   builder: (context, themeState) {
                     return Card(
-                      child: SwitchListTile(
-                        secondary: const Icon(Icons.dark_mode_outlined),
-                        title: Text(
-                          s.darkMode,
-                          style: AppTextStyles.body(context),
-                        ),
+                      child: AppSwitchTile(
+                        icon: Icons.dark_mode_outlined,
+                        title: s.darkMode,
                         value: themeState.mode == ThemeMode.dark,
                         onChanged: (_) => context.read<ThemeCubit>().toggle(),
                       ),
@@ -45,7 +44,7 @@ class SettingsView extends StatelessWidget {
                   },
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSizes.gap12),
 
                 BlocBuilder<AccessibilityCubit, AccessibilityState>(
                   builder: (context, access) {
@@ -53,21 +52,15 @@ class SettingsView extends StatelessWidget {
                     return Card(
                       child: Column(
                         children: [
-                          SwitchListTile(
-                            secondary: const Icon(Icons.format_size),
-                            title: Text(
-                              s.largeText,
-                              style: AppTextStyles.body(context),
-                            ),
+                          AppSwitchTile(
+                            icon: Icons.format_size,
+                            title: s.largeText,
                             value: access.largeText,
                             onChanged: cubit.setLargeText,
                           ),
-                          SwitchListTile(
-                            secondary: const Icon(Icons.contrast),
-                            title: Text(
-                              s.highContrast,
-                              style: AppTextStyles.body(context),
-                            ),
+                          AppSwitchTile(
+                            icon: Icons.contrast,
+                            title: s.highContrast,
                             value: access.highContrast,
                             onChanged: cubit.setHighContrast,
                           ),
@@ -77,27 +70,32 @@ class SettingsView extends StatelessWidget {
                   },
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSizes.gap12),
 
                 BlocBuilder<LocaleCubit, LocaleState>(
                   builder: (context, localeState) {
                     return Card(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSizes.paddingMedium,
+                          AppSizes.gap12,
+                          AppSizes.paddingMedium,
+                          AppSizes.gap12,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
                                 const Icon(Icons.language),
-                                const SizedBox(width: 16),
+                                const SizedBox(width: AppSizes.paddingMedium),
                                 Text(
                                   s.language,
                                   style: AppTextStyles.body(context),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSizes.gap12),
                             SegmentedButton<String>(
                               segments: [
                                 ButtonSegment(

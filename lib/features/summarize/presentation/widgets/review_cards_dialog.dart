@@ -84,7 +84,7 @@ class _ReviewCardsDialogState extends State<ReviewCardsDialog> {
                           s.questionLabel,
                           style: AppTextStyles.hint(context),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSizes.gap6),
                         Text(card.question, style: AppTextStyles.body(context)),
                         if (_showAnswer) ...[
                           const Divider(height: AppSizes.paddingLarge),
@@ -92,7 +92,7 @@ class _ReviewCardsDialogState extends State<ReviewCardsDialog> {
                             s.answerLabel,
                             style: AppTextStyles.hint(context),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSizes.gap6),
                           Text(card.answer, style: AppTextStyles.body(context)),
                         ] else ...[
                           const SizedBox(height: AppSizes.paddingSmall),

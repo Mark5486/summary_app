@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../l10n/gen/app_localizations.dart';
@@ -97,7 +98,12 @@ class _HistoryViewState extends State<HistoryView> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSizes.paddingMedium,
+                    AppSizes.paddingSmall,
+                    AppSizes.paddingMedium,
+                    AppSizes.paddingExtraSmall,
+                  ),
                   child: TextField(
                     controller: _searchController,
                     onChanged: context.read<HistoryCubit>().search,
@@ -135,7 +141,7 @@ class _EntriesList extends StatelessWidget {
 
     if (!twoColumns) {
       return ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSizes.paddingMedium),
         itemCount: entries.length,
         itemBuilder: (context, index) {
           final entry = entries[index];
@@ -153,7 +159,7 @@ class _EntriesList extends StatelessWidget {
 
     final rowCount = (entries.length + 1) ~/ 2;
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSizes.paddingMedium),
       itemCount: rowCount,
       itemBuilder: (context, index) {
         final first = entries[index * 2];
@@ -174,7 +180,7 @@ class _EntriesList extends StatelessWidget {
                 onRemoveTag: (tag) => cubit.removeTag(first.id, tag),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSizes.gap12),
             if (second != null)
               Expanded(
                 child: HistoryCard(
@@ -210,10 +216,10 @@ class _EmptyState extends StatelessWidget {
           children: [
             Icon(
               Icons.history_toggle_off,
-              size: 56,
+              size: AppSizes.iconExtraLarge,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSizes.paddingMedium),
             Text(
               message,
               textAlign: TextAlign.center,

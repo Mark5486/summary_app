@@ -4,6 +4,7 @@ import 'package:besbasa/core/constants/storage_keys.dart';
 import 'package:besbasa/core/services/local_storage_service.dart';
 import 'package:besbasa/features/history/data/datasources/history_local_data_source.dart';
 import 'package:besbasa/features/history/data/models/summary_model.dart';
+import 'package:besbasa/features/history/domain/entities/history_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeStorage implements LocalStorageService {
@@ -91,7 +92,7 @@ void main() {
 
       expect(
         loaded.single.originalText.length,
-        SummaryModel.maxStoredChars + 1,
+        HistoryEntry.maxStoredChars + 1,
       );
     });
 

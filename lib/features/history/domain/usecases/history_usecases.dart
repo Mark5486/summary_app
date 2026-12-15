@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/errors/failures.dart';
-import '../../data/models/summary_model.dart';
+import '../entities/history_entry.dart';
 import '../repositories/history_repository.dart';
 
 class SaveSummaryUseCase {
@@ -9,9 +9,9 @@ class SaveSummaryUseCase {
 
   const SaveSummaryUseCase(this.repository);
 
-  Future<Either<Failure, void>> call(SummaryModel model) async {
+  Future<Either<Failure, void>> call(HistoryEntry entry) async {
     try {
-      await repository.save(model);
+      await repository.save(entry);
       return const Right(null);
     } catch (e) {
       return Left(StorageFailure(e.toString()));
@@ -24,7 +24,7 @@ class GetHistoryUseCase {
 
   const GetHistoryUseCase(this.repository);
 
-  Future<Either<Failure, List<SummaryModel>>> call() async {
+  Future<Either<Failure, List<HistoryEntry>>> call() async {
     try {
       return Right(await repository.getAll());
     } catch (e) {
@@ -38,7 +38,7 @@ class GetLatestSummaryUseCase {
 
   const GetLatestSummaryUseCase(this.repository);
 
-  Future<Either<Failure, SummaryModel?>> call() async {
+  Future<Either<Failure, HistoryEntry?>> call() async {
     try {
       return Right(await repository.latest());
     } catch (e) {

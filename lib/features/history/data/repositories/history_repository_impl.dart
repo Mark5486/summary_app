@@ -1,3 +1,4 @@
+import '../../domain/entities/history_entry.dart';
 import '../../domain/repositories/history_repository.dart';
 import '../datasources/history_local_data_source.dart';
 import '../models/summary_model.dart';
@@ -8,16 +9,17 @@ class HistoryRepositoryImpl implements HistoryRepository {
   const HistoryRepositoryImpl(this.localDataSource);
 
   @override
-  Future<List<SummaryModel>> getAll() => localDataSource.loadAll();
+  Future<List<HistoryEntry>> getAll() => localDataSource.loadAll();
 
   @override
-  Future<SummaryModel?> latest() async {
+  Future<HistoryEntry?> latest() async {
     final all = await localDataSource.loadAll();
     return all.isEmpty ? null : all.first;
   }
 
   @override
-  Future<void> save(SummaryModel model) => localDataSource.save(model);
+  Future<void> save(HistoryEntry entry) =>
+      localDataSource.save(SummaryModel.fromEntity(entry));
 
   @override
   Future<void> delete(String id) => localDataSource.delete(id);

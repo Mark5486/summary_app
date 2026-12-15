@@ -1,5 +1,6 @@
 import 'package:besbasa/core/errors/failures.dart';
 import 'package:besbasa/features/history/data/models/summary_model.dart';
+import 'package:besbasa/features/history/domain/entities/history_entry.dart';
 import 'package:besbasa/features/history/domain/usecases/history_usecases.dart';
 import 'package:besbasa/features/history/presentation/cubit/history_cubit.dart';
 import 'package:besbasa/features/history/presentation/cubit/history_state.dart';
@@ -221,11 +222,11 @@ void main() {
 
     test('addTag بيقف عند الحد الأقصى للوسوم', () async {
       final cubit = await loaded();
-      for (var i = 0; i < SummaryModel.maxTags + 2; i++) {
+      for (var i = 0; i < HistoryEntry.maxTags + 2; i++) {
         await cubit.addTag('new', 'وسم$i');
       }
       final tags = cubit.state.entries.firstWhere((e) => e.id == 'new').tags;
-      expect(tags.length, SummaryModel.maxTags);
+      expect(tags.length, HistoryEntry.maxTags);
     });
 
     test('removeTag بيمسح الوسم', () async {

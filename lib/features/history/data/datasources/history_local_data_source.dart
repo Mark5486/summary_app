@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/services/local_storage_service.dart';
+import '../../domain/entities/history_entry.dart';
 import '../models/summary_model.dart';
 
 abstract class HistoryLocalDataSource {
@@ -49,7 +50,7 @@ class HistoryLocalDataSourceImpl implements HistoryLocalDataSource {
       return const [];
     }
 
-    parsed.sort(SummaryModel.compareForDisplay);
+    parsed.sort(HistoryEntry.compareForDisplay);
 
     var needsRewrite = false;
     if (skipped > 0) {
@@ -58,7 +59,7 @@ class HistoryLocalDataSourceImpl implements HistoryLocalDataSource {
     }
     final normalized = <SummaryModel>[];
     for (final model in parsed) {
-      if (model.originalText.length > SummaryModel.maxStoredChars) {
+      if (model.originalText.length > HistoryEntry.maxStoredChars) {
         normalized.add(model.trimmedForStorage());
         needsRewrite = true;
       } else {
@@ -82,7 +83,7 @@ class HistoryLocalDataSourceImpl implements HistoryLocalDataSource {
   Future<void> save(SummaryModel model) => _serial(() async {
     final all = await _loadAllUnlocked();
     final updated = [model, ...all.where((entry) => entry.id != model.id)]
-      ..sort(SummaryModel.compareForDisplay);
+      ..sort(HistoryEntry.compareForDisplay);
     var index = updated.length - 1;
     while (updated.length > maxEntries && index >= 0) {
       if (updated[index].id != model.id) {

@@ -8,6 +8,7 @@ import 'package:besbasa/core/summarizer/extractive_summarizer.dart';
 import 'package:besbasa/core/utils/text_highlight.dart';
 import 'package:besbasa/features/history/data/datasources/history_local_data_source.dart';
 import 'package:besbasa/features/history/data/models/summary_model.dart';
+import 'package:besbasa/features/history/domain/entities/history_entry.dart';
 import 'package:besbasa/features/history/presentation/widgets/history_card.dart';
 import 'package:besbasa/features/summarize/presentation/widgets/review_cards_dialog.dart';
 import 'package:besbasa/l10n/gen/app_localizations.dart';
@@ -248,7 +249,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'x' * 60);
       final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text.length, SummaryModel.maxTagChars);
+      expect(field.controller!.text.length, HistoryEntry.maxTagChars);
     });
 
     testWidgets('tag chips remove via callback and input hides at the cap', (

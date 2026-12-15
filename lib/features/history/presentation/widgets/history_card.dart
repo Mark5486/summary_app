@@ -5,10 +5,10 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/text_safety.dart';
 import '../../../../l10n/gen/app_localizations.dart';
-import '../../data/models/summary_model.dart';
+import '../../domain/entities/history_entry.dart';
 
 class HistoryCard extends StatefulWidget {
-  final SummaryModel entry;
+  final HistoryEntry entry;
   final VoidCallback? onDelete;
   final VoidCallback? onTogglePin;
   final ValueChanged<String>? onAddTag;
@@ -139,11 +139,11 @@ class _HistoryCardState extends State<HistoryCard> {
                 ),
             ],
           ),
-          if (entry.tags.length < SummaryModel.maxTags)
+          if (entry.tags.length < HistoryEntry.maxTags)
             TextField(
               controller: _tagController,
               inputFormatters: [
-                LengthLimitingTextInputFormatter(SummaryModel.maxTagChars),
+                LengthLimitingTextInputFormatter(HistoryEntry.maxTagChars),
               ],
               onSubmitted: (_) => _submitTag(),
               decoration: InputDecoration(

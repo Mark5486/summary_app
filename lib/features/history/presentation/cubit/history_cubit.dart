@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/models/summary_model.dart';
+import '../../domain/entities/history_entry.dart';
 import '../../domain/usecases/history_usecases.dart';
 import 'history_state.dart';
 
@@ -33,9 +33,9 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   Future<void> addTag(String id, String rawTag) => _enqueue(() async {
     final entry = _entryById(id);
-    final tag = SummaryModel.normalizeTag(rawTag);
+    final tag = HistoryEntry.normalizeTag(rawTag);
     if (entry == null || tag == null) return;
-    if (entry.tags.contains(tag) || entry.tags.length >= SummaryModel.maxTags) {
+    if (entry.tags.contains(tag) || entry.tags.length >= HistoryEntry.maxTags) {
       return;
     }
     await _update(entry.copyWith(tags: [...entry.tags, tag]));
@@ -51,14 +51,14 @@ class HistoryCubit extends Cubit<HistoryState> {
     );
   });
 
-  SummaryModel? _entryById(String id) {
+  HistoryEntry? _entryById(String id) {
     for (final entry in state.entries) {
       if (entry.id == id) return entry;
     }
     return null;
   }
 
-  Future<void> _update(SummaryModel updated) async {
+  Future<void> _update(HistoryEntry updated) async {
     final result = await saveSummaryUseCase(updated);
     if (isClosed) return;
 
@@ -66,7 +66,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       final entries = [
         for (final entry in state.entries)
           if (entry.id == updated.id) updated else entry,
-      ]..sort(SummaryModel.compareForDisplay);
+      ]..sort(HistoryEntry.compareForDisplay);
       emit(state.copyWith(entries: entries));
     });
   }

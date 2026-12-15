@@ -10,7 +10,7 @@ import '../../../../core/services/share_service.dart';
 import '../../../../core/services/text_to_speech_service.dart';
 import '../../../../core/summarizer/extractive_summarizer.dart';
 import '../../../../core/utils/text_safety.dart';
-import '../../../history/data/models/summary_model.dart';
+import '../../../history/domain/entities/history_entry.dart';
 import '../../../history/domain/usecases/history_usecases.dart';
 import '../../domain/entities/summary.dart';
 import '../../domain/usecases/summarize_usecases.dart';
@@ -368,7 +368,7 @@ class SummarizeCubit extends Cubit<SummarizeState> {
       emit(
         state.copyWith(
           status: SummarizeStatus.idle,
-          summary: _modelToSummary(model),
+          summary: _entryToSummary(model),
           restoredFromHistory: true,
         ),
       );
@@ -383,22 +383,22 @@ class SummarizeCubit extends Cubit<SummarizeState> {
   bool get _hasActiveContent =>
       state.summary != null || state.inputText.trim().isNotEmpty;
 
-  Summary _modelToSummary(SummaryModel model) => Summary(
-    id: model.id,
-    createdAt: DateTime.fromMillisecondsSinceEpoch(model.createdAtMs),
-    originalText: model.originalText,
+  Summary _entryToSummary(HistoryEntry entry) => Summary(
+    id: entry.id,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(entry.createdAtMs),
+    originalText: entry.originalText,
     result: SummaryResult(
-      points: model.points,
-      explanation: model.explanation,
-      keywords: model.keywords,
-      originalWordCount: model.originalWordCount,
-      summaryWordCount: model.summaryWordCount,
+      points: entry.points,
+      explanation: entry.explanation,
+      keywords: entry.keywords,
+      originalWordCount: entry.originalWordCount,
+      summaryWordCount: entry.summaryWordCount,
     ),
   );
 
   Future<void> _persist(Summary summary) async {
     final result = await saveSummaryUseCase(
-      SummaryModel.fromSummary(
+      HistoryEntry.fromSummary(
         summary.id,
         summary.createdAt,
         summary.originalText,

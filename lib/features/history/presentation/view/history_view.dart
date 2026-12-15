@@ -5,7 +5,7 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../l10n/gen/app_localizations.dart';
-import '../../data/models/summary_model.dart';
+import '../../domain/entities/history_entry.dart';
 import '../cubit/history_cubit.dart';
 import '../cubit/history_state.dart';
 import '../widgets/history_card.dart';
@@ -130,7 +130,7 @@ class _HistoryViewState extends State<HistoryView> {
 }
 
 class _EntriesList extends StatelessWidget {
-  final List<SummaryModel> entries;
+  final List<HistoryEntry> entries;
 
   const _EntriesList({required this.entries});
 

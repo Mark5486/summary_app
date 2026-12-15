@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/models/summary_model.dart';
+import '../../domain/entities/history_entry.dart';
 
 class HistoryState extends Equatable {
-  final List<SummaryModel> entries;
+  final List<HistoryEntry> entries;
 
   final String query;
 
@@ -11,13 +11,13 @@ class HistoryState extends Equatable {
 
   const HistoryState({this.entries = const [], this.query = '', this.toast});
 
-  List<SummaryModel> get filtered {
+  List<HistoryEntry> get filtered {
     if (query.trim().isEmpty) return entries;
     return entries.where((e) => e.matches(query)).toList();
   }
 
   HistoryState copyWith({
-    List<SummaryModel>? entries,
+    List<HistoryEntry>? entries,
     String? query,
     String? toast,
     bool clearToast = false,

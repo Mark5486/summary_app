@@ -10,6 +10,7 @@ import 'package:besbasa/core/summarizer/extractive_summarizer.dart';
 import 'package:besbasa/core/theme/app_theme.dart';
 import 'package:besbasa/core/utils/text_highlight.dart';
 import 'package:besbasa/features/history/data/models/summary_model.dart';
+import 'package:besbasa/features/history/domain/entities/history_entry.dart';
 import 'package:besbasa/features/summarize/domain/usecases/summarize_usecases.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -216,9 +217,9 @@ void main() {
     });
 
     test('normalizeTag بيقص الطويل ويرفض الفاضي', () {
-      expect(SummaryModel.normalizeTag('   '), isNull);
-      final long = SummaryModel.normalizeTag('ا' * 60)!;
-      expect(long.length, lessThanOrEqualTo(SummaryModel.maxTagChars));
+      expect(HistoryEntry.normalizeTag('   '), isNull);
+      final long = HistoryEntry.normalizeTag('ا' * 60)!;
+      expect(long.length, lessThanOrEqualTo(HistoryEntry.maxTagChars));
     });
 
     test('compareForDisplay بيقدّم المثبّت ثم الأحدث', () {
@@ -233,7 +234,7 @@ void main() {
         originalWordCount: 1,
         summaryWordCount: 1,
       );
-      final sorted = [newer, pinnedOld]..sort(SummaryModel.compareForDisplay);
+      final sorted = [newer, pinnedOld]..sort(HistoryEntry.compareForDisplay);
       expect(sorted.first.id, 'a');
     });
   });

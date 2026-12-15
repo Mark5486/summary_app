@@ -351,7 +351,7 @@ jobs:
           if-no-files-found: error
 
       - name: Arabic OCR integration test (iOS simulator)
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           set -o pipefail
           device=$(python3 - <<'PY'

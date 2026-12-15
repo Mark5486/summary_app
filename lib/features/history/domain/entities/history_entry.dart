@@ -35,7 +35,7 @@ class HistoryEntry {
   static String? normalizeTag(String raw) {
     final tag = raw.trim();
     if (tag.isEmpty) return null;
-    return TextSafety.truncate(tag, maxTagChars);
+    return TextSafety.truncate(tag, maxTagChars, ellipsis: '');
   }
 
   static int compareForDisplay(HistoryEntry a, HistoryEntry b) {
